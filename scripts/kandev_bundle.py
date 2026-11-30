@@ -36,6 +36,9 @@ _HELPERS = {
     "darwin/amd64": "agentctl-darwin-amd64.gz",
     "darwin/arm64": "agentctl-darwin-arm64.gz",
 }
+_WINDOWS_HELPERS = {
+    "windows/amd64": "agentctl-windows-amd64.exe.gz",
+}
 _WRAPPER = b'#!/bin/sh\nexec /usr/lib/kandev/bin/kandev "$@"\n'
 
 
@@ -95,6 +98,12 @@ def parse_remote_helper_manifest(data: bytes, expected_version: str) -> str:
     keys = {"schema_version", "version", "commit", "variant", "helpers"}
     if not isinstance(raw, dict) or set(raw) != keys:
         raise ValueError("remote-helpers.json has an unexpected schema")
+    version_match = _VERSION.fullmatch(expected_version.removeprefix("v"))
+    if version_match is None:
+        raise ValueError(f"invalid Kandev release version: {expected_version!r}")
+    helpers = dict(_HELPERS)
+    if tuple(int(part) for part in version_match.group(0).split(".")) >= (0, 105, 0):
+        helpers.update(_WINDOWS_HELPERS)
     commit = raw["commit"]
     if type(raw["schema_version"]) is not int or raw["schema_version"] != 1:
         raise ValueError("remote-helpers.json has an unsupported schema_version")
@@ -103,7 +112,7 @@ def parse_remote_helper_manifest(data: bytes, expected_version: str) -> str:
     if not isinstance(commit, str) or not _COMMIT.fullmatch(commit):
         raise ValueError("remote-helpers.json commit must be a full lowercase Git SHA")
     entries = raw["helpers"]
-    if not isinstance(entries, list) or len(entries) != len(_HELPERS):
+    if not isinstance(entries, list) or len(entries) != len(helpers):
         raise ValueError("remote-helpers.json must list exactly the reviewed helper platforms")
     seen: set[str] = set()
     for entry in entries:
@@ -112,14 +121,14 @@ def parse_remote_helper_manifest(data: bytes, expected_version: str) -> str:
         platform, asset, digest, size = (
             entry["platform"], entry["asset"], entry["sha256"], entry["size_bytes"]
         )
-        if not isinstance(platform, str) or platform not in _HELPERS or platform in seen:
+        if not isinstance(platform, str) or platform not in helpers or platform in seen:
             raise ValueError(f"remote-helpers.json has an unsupported or duplicate platform: {platform!r}")
-        if asset != _HELPERS[platform] or not isinstance(digest, str) or not _SHA256.fullmatch(digest):
+        if asset != helpers[platform] or not isinstance(digest, str) or not _SHA256.fullmatch(digest):
             raise ValueError(f"remote-helpers.json has invalid asset metadata for {platform}")
         if type(size) is not int or not 0 < size <= MAX_ARCHIVE_BYTES:
             raise ValueError(f"remote-helpers.json has an invalid size_bytes for {platform}")
         seen.add(platform)
-    if seen != set(_HELPERS):
+    if seen != set(helpers):
         raise ValueError("remote-helpers.json is missing a reviewed helper platform")
     return commit
 
