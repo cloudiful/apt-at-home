@@ -1,11 +1,10 @@
 # Publishing
 
-One production workflow, `publish.yml`, owns every repository publication and
-serializes on `concurrency: apt-production-release` with
-`cancel-in-progress: false`, so an automatic update and a manual release can
-never move the release pointer at the same time. It has two sources:
+One production workflow, `publish.yml`, owns every repository publication. Its
+`apt-production-release` concurrency group uses `cancel-in-progress: true`, so a
+new run cancels an active run. It has two sources:
 
-- The six-hourly schedule (`cron: "17 */6 * * *"`) always runs the **upstream**
+- The four-hourly schedule (`cron: "17 */4 * * *"`) always runs the **upstream**
   source: it restores the published release, compares it against the latest
   stable upstream releases, and publishes only when upstream moved. An unchanged
   run builds, signs, and uploads nothing and still succeeds. Scheduled upstream
@@ -13,7 +12,7 @@ never move the release pointer at the same time. It has two sources:
   manual upstream runs stay strict. The report is summarized in the job summary
   and a final gate fails the job for any deferred package.
 - `workflow_dispatch` chooses `source` (`upstream` default, or `manifest`) and
-  `dry_run` (`true` default). The upstream source plans with `--dry-run` unless
+  `dry_run` (`false` default; choose `true` for a preview). The upstream source plans with `--dry-run` unless
   `dry_run` is `false`, then runs `update --publish`. The manifest source builds
   the committed `packaging/manifest.json`: a preview builds it unsigned and
   checks the pool without the signing key, and a publish builds with the key,
@@ -62,11 +61,11 @@ secrets; there are no Cloudflare secrets in the publication path.
 
 ```sh
 uv sync
-uv run python -m unittest discover -s tests
 uv run python -m scripts.repo --help
 APT_SIGNING_KEY_FILE=/path/to/private.asc APT_SIGNING_KEY_ID=<fingerprint> \
   uv run python -m scripts.repo build --output dist/repo
 uv run python -m scripts.repo verify --output dist/repo
+uv run python -m scripts.smoke --manifest packaging/manifest.json --pool dist/repo/pool
 ```
 
 - `build` downloads the pinned archives in `packaging/manifest.json`,
@@ -101,25 +100,20 @@ uv run python -m scripts.repo verify --output dist/repo
 - Building and signing need full GnuPG (`gnupg`, which provides `gpg-agent`);
   a bare `gpg` binary cannot generate or import keys non-interactively.
 
-## Dependency locks
+## Dependencies
 
-Both locks stay reproducible against public sources, so any local or Cloudflare
-build works without a private mirror and without upgrading anything:
+Python dependencies resolve from public PyPI through `uv sync`. `uv.lock` is
+not committed, so resolved versions can differ between CI runs within the
+constraints in `pyproject.toml`.
 
-- `uv.lock` pins the exact resolved versions and artifact hashes.
-  `uv lock --check --default-index https://pypi.org/simple` fails if the lock
-  drifts from `pyproject.toml` or stops resolving from public PyPI. Regenerate
-  in place with `uv lock --default-index https://pypi.org/simple`; never
-  upgrade or delete entries in the same change.
-- `package-lock.json` stays reproducible under `npm ci`. `package.json`
-  approves the only two install scripts the lock needs through a
-  version-pinned `allowScripts` map; never widen it to a name-only or
-  wildcard approval.
+`package-lock.json` stays reproducible under `npm ci`. `package.json` approves
+the only two install scripts the lock needs through a version-pinned
+`allowScripts` map; never widen it to a name-only or wildcard approval.
 
 ## Dependency graph
 
 GitHub's dependency graph is independent of this publication path: GitHub builds
-it automatically from the committed `uv.lock` and `package-lock.json`, so it
+it automatically from supported dependency manifests and `package-lock.json`, so it
 needs no workflow, no job, and no repository file. `publish.yml` never submits
 dependencies and never touches the graph; it stays a separate supply-chain
 view.

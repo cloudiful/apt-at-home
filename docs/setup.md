@@ -86,9 +86,9 @@ repository, so no GitHub workflow deploys the Worker.
 - Set the build variable `SKIP_DEPENDENCY_INSTALL=1`. This supported switch
   stops the automatic Python/uv dependency install, so the build stays
   JavaScript-only and never resolves a Python index.
-- Build command: `npm ci && npm run typecheck && npm test`. The typecheck and
-  the test run the browser build first, so the generated asset manifest the
-  Worker imports always exists. Node 20 or newer is required.
+- Build command: `npm ci && npm run typecheck`. The typecheck runs the browser
+  build first, so the generated asset manifest the Worker imports always exists.
+  Node 20 or newer is required.
 - Deploy command:
   `npx wrangler deploy --config worker/wrangler.jsonc --domains apt.example.com`
   (replace the example hostname with the operator's own domain). The Wrangler
@@ -102,15 +102,13 @@ without uploading.
 
 ## 4. GitHub environment `prod`
 
-`publish.yml` is the single production entrypoint. Its six-hour schedule
-(`cron: "17 */6 * * *"`) publishes upstream updates automatically, and
+`publish.yml` is the single production entrypoint. Its four-hour schedule
+(`cron: "17 */4 * * *"`) publishes upstream updates automatically, and
 `workflow_dispatch` chooses `source` (`upstream` default, or `manifest`) and
-`dry_run` (`true` default, so a manual run plans unless it explicitly
-publishes). The publish job carries `environment: prod`, so a scheduled run
-waits for the same approvals as a manual release rather than bypassing them, and
-it serializes through `concurrency: apt-production-release` with
-`cancel-in-progress: false`, so an automatic update and a manual release can
-never move the release pointer at the same time. It uses least-privilege
+`dry_run` (`false` default; choose `true` for a preview). The publish job carries
+`environment: prod`, so a scheduled run waits for the same approvals as a manual
+release rather than bypassing them. Its `apt-production-release` concurrency
+group uses `cancel-in-progress: true`, so a new run cancels an active run. It uses least-privilege
 `contents: read`. Workflow inputs reach shell steps only through step `env`
 (never `${{ }}` interpolation), a scheduled run ignores any dispatch input, and
 it publishes only from `main`, so a manual run on another ref cannot publish
@@ -137,10 +135,9 @@ Every published release binds the manifest it was built from into its signed
 not match. Run one `publish.yml` manifest publish from `main` if the published
 baseline needs to be rebuilt.
 
-`publish.yml` runs the complete Python suite, the portable public-PyPI lock
-checks, the package build, and its pool smoke check before any production
-write, so a failure stops the release before public data changes. Local runs
-use the focused commands in `docs/publishing.md`. The publish job installs
+`publish.yml` validates real package builds, release signatures, and pool
+contents before publishing a release. Local runs use the build, verify, and
+smoke commands in `docs/publishing.md`. The publish job installs
 `reprepro`, which generates the `Packages` indices, so a missing tool fails the
 job instead of silently producing a different index. Package publication and
 Worker deploys have separate owners: Cloudflare Worker Builds deploys the

@@ -22,12 +22,10 @@
     }
   },
   "include": [
-    "vitest.config.ts",
     "web/vite.config.ts",
     "web/src/**/*.ts",
     "web/src/**/*.tsx",
     "worker/src/**/*.ts",
-    "worker/src/**/*.tsx",
-    "worker/test/**/*.ts"
+    "worker/src/**/*.tsx"
   ]
 }

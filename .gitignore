@@ -6,6 +6,7 @@ coverage/
 .DS_Store
 dist/
 .venv/
+uv.lock
 .pytest_cache/
 .cache/
 __pycache__/

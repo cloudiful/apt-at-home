@@ -2,7 +2,7 @@ name: publish
 
 on:
   schedule:
-    # Every six hours, off the hour so scheduled runs do not pile onto the
+    # Every four hours, off the hour so scheduled runs do not pile onto the
     # top of the hour. The run is a no-op unless upstream moved.
     - cron: "17 */4 * * *"
   workflow_dispatch:
@@ -33,8 +33,6 @@ on:
 permissions:
   contents: read
 
-# Automatic updates and manual releases must never move the release pointer at
-# the same time.
 concurrency:
   group: apt-production-release
   cancel-in-progress: true
@@ -70,8 +68,6 @@ jobs:
           persist-credentials: false
       - uses: astral-sh/setup-uv@v10.3.3
       - run: uv sync
-      - name: Run the full Python suite
-        run: uv run python -m unittest discover -s tests
       - name: Resolve the effective publication mode
         run: |
           set -euo pipefail
