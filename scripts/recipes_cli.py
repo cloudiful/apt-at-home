@@ -270,8 +270,8 @@ def make_cli_recipes(recipe_type: type[Recipe]) -> dict[str, Recipe]:
             # The official archive is about 114MiB and its binary about
             # 240MiB, above the legacy ceilings, so this reviewed package
             # carries its own reviewed ones.
-            max_archive_bytes=128 * 1024 * 1024,
-            max_binary_bytes=256 * 1024 * 1024,
+            max_archive_bytes=160 * 1024 * 1024,
+            max_binary_bytes=384 * 1024 * 1024,
         ),
         "glab": recipe_type(
             name="glab",
