@@ -256,9 +256,11 @@ APT_SIGNING_FINGERPRINT=<40-hex> \
 
 ### When an update stops
 
-- **License bytes changed.** The tagged `LICENSE` must equal the vendored copy;
-  a difference stops the run for human review rather than assuming the change
-  is acceptable.
+- **License sources are wrong or unreadable.** A tagged `LICENSE` whose bytes
+  differ from the vendored copy does not stop the run: the exact tagged text is
+  used for the new release, a bounded warning is printed, and the reviewed SPDX
+  classification may need a manual review. A wrong canonical license URL, a path
+  the reviewed recipe does not name, or a failed fetch still stops the run.
 - **Same version, different digest.** A republished tag is treated as a mutable
   release, not an unchanged one, and the run stops.
 - **Same version, different publication instant.** A release was published at one

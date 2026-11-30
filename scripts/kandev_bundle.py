@@ -12,7 +12,7 @@ from pathlib import Path
 from .deb import finalize_package_stage
 from .download import canonical_member
 from .manifest import Manifest, Package
-from .package_licenses import kandev_source_document, read_vendor_licenses
+from .package_licenses import kandev_source_document, license_texts_for
 
 BUNDLE_TYPE = "kandev-standard"
 MAX_ARCHIVE_BYTES = 160 * 1024 * 1024
@@ -281,6 +281,6 @@ def stage_kandev_package(
     )
     finalize_package_stage(
         stage=stage, pkg=pkg, arch=arch, manifest=manifest,
-        license_bodies=read_vendor_licenses(pkg), keep_executables=True,
+        license_bodies=license_texts_for(pkg), keep_executables=True,
     )
     return stage

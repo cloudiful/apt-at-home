@@ -1,7 +1,9 @@
 """Static checks of built `.deb` payloads: control fields, installed paths, and ELF machine.
 
 Nothing here executes an upstream binary. Every check reads the package through
-`dpkg-deb` or the ELF header, so a pool can be verified on any host.
+`dpkg-deb` or the ELF header, and the copyright check additionally reads the
+package's exact-version notice texts from their reviewed canonical upstream
+URLs, so a pool can be verified on any host.
 """
 
 from __future__ import annotations
@@ -12,7 +14,7 @@ from pathlib import Path
 
 from .catalog import binary_name, depends_for
 from .manifest import Manifest, Package, deb_filename, debian_version
-from .package_licenses import copyright_text, read_vendor_licenses
+from .package_licenses import copyright_text, license_texts_for
 from .smoke_commands import binaries_for_target
 
 # ELF e_machine values for the two published architectures.
@@ -120,11 +122,11 @@ def check_package(pkg: Package, arch: str, *, manifest: Manifest, pool: Path) ->
 
 
 def check_copyright(pkg: Package, package_root: Path) -> None:
-    """Require the packaged copyright file to carry every reviewed license text."""
+    """Require the packaged copyright file to carry every exact-version notice text."""
     path = package_root / "usr" / "share" / "doc" / pkg.name / "copyright"
     if not path.is_file():
         raise SmokeError(f"{pkg.name} package is missing its Debian copyright file")
-    expected = copyright_text(pkg, *read_vendor_licenses(pkg))
+    expected = copyright_text(pkg, *license_texts_for(pkg))
     if path.read_text(encoding="utf-8") != expected:
         raise SmokeError(f"{pkg.name} Debian copyright does not match reviewed license texts")
 

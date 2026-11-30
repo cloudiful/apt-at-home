@@ -8,8 +8,8 @@ official download. GitLab publishes a release checksums.txt instead of a digest
 per asset, so its selected digests are read from that file. Asset names, archive
 members, binaries, and dependencies come from the reviewed recipe rather than
 from the release payload, and the license bytes are compared against the
-vendored copy, so a licensing change stops the run instead of being assumed
-equivalent.
+vendored copy, so a licensing change is reported as a warning while the release
+still ships the exact tagged notice text.
 """
 
 from __future__ import annotations
@@ -17,6 +17,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -36,7 +37,11 @@ from .catalog import (
     source_for,
 )
 from .download import NPM_REGISTRY_HOST
-from .license_sources import check_license_sources, vendor_license_sources
+from .license_sources import (
+    check_license_sources,
+    resolve_license_sources,
+    vendor_license_sources,
+)
 from .manifest import normalize_published_at
 from .upstream_assets import (
     asset_name,
@@ -218,6 +223,65 @@ class Candidate:
     targets: dict[str, dict[str, str]]
     extra_license_urls: tuple[str, ...] = ()
     upstream_published_at: str = ""
+    attribution: str = ""
+
+
+_COPYRIGHT_LINE = re.compile(
+    r"^copyright(?:\s*\(c\)|\s*©|\s*:)?\s+(?P<body>\S.*)$", re.IGNORECASE
+)
+_COPYRIGHT_YEAR = re.compile(r"\b(?:19|20)\d{2}\b")
+_COPYRIGHT_HOLDER_WORD = re.compile(r"[^\W\d_]{2,}")
+_COPYRIGHT_BOILERPLATE = re.compile(
+    r"\b(?:all|some)\s+rights\s+reserved\b|\brights\s+reserved\b|\ball\s+rights\b",
+    re.IGNORECASE,
+)
+_COPYRIGHT_FILLER = frozenset({"and", "by", "for", "of", "the"})
+_COPYRIGHT_PLACEHOLDER = re.compile(
+    r"[{}<>]|\byour name\b|\bplaceholder\b|\btodo\b|\bxxx+\b"
+    r"|\bname of (?:the )?(?:author|copyright)\b",
+    re.IGNORECASE,
+)
+
+
+def _meaningful_holder(body: str) -> bool:
+    """Whether a copyright line names a holder beside its year and boilerplate."""
+    remainder = _COPYRIGHT_BOILERPLATE.sub(" ", _COPYRIGHT_YEAR.sub(" ", body))
+    return any(
+        word not in _COPYRIGHT_FILLER
+        for word in _COPYRIGHT_HOLDER_WORD.findall(remainder)
+    )
+
+
+def copyright_attribution(license_text: str) -> str:
+    """Return the one explicit copyright line of a notice text, or "".
+
+    Every raw line that starts with `copyright` counts as a direct line, even
+    when its suffix is empty, malformed, a placeholder, or carries a control
+    character; anything other than exactly one such line stays ambiguous and
+    keeps the reviewed curated entry. The sole raw line is then rejected if it
+    contains any control character before stripping, and only then is it
+    validated as one line with a year and a named holder.
+    """
+    candidates = [
+        raw
+        for raw in license_text.split("\n")
+        if raw.lstrip().casefold().startswith("copyright")
+    ]
+    if len(candidates) != 1:
+        return ""
+    raw = candidates[0]
+    if any(ord(char) < 32 or ord(char) == 127 for char in raw):
+        return ""
+    stripped = raw.strip()
+    match = _COPYRIGHT_LINE.match(stripped)
+    if match is None:
+        return ""
+    body = " ".join(match.group("body").split())
+    if not _COPYRIGHT_YEAR.search(body) or not _meaningful_holder(body):
+        return ""
+    if _COPYRIGHT_PLACEHOLDER.search(body):
+        return ""
+    return " ".join(stripped.split())
 
 
 @dataclass(frozen=True)
@@ -476,9 +540,10 @@ def check_license(
     """Compare every reviewed license source and return the primary URL."""
     if repo != repo_of(package_name):
         raise ValueError(f"{package_name} license repository is not the reviewed upstream")
+    version = parse_stable_tag(package_name, tag)
     sources = vendor_license_sources(package_name)
     sources[license_path_for(package_name)] = vendored
-    primary, _ = check_license_sources(client, package_name, tag, vendored=sources)
+    primary, _ = check_license_sources(client, package_name, version, vendored=sources)
     return primary
 
 
@@ -499,8 +564,8 @@ def discover(
     sources = vendor_license_sources(package_name)
     if vendored_license is not None:
         sources[license_path_for(package_name)] = vendored_license
-    primary_url, extra_urls = check_license_sources(
-        client, package_name, tag, vendored=sources
+    resolved = resolve_license_sources(
+        client, package_name, version, vendored=sources
     )
     targets = {
         arch: {"url": assets[arch].url, "sha256": assets[arch].sha256}
@@ -508,8 +573,10 @@ def discover(
     }
     return Candidate(
         name=package_name, repo=repo, tag=tag, version=version,
-        license_url=primary_url, targets=targets, extra_license_urls=extra_urls,
+        license_url=resolved.urls[0], targets=targets,
+        extra_license_urls=resolved.urls[1:],
         upstream_published_at=release.upstream_published_at,
+        attribution=copyright_attribution(resolved.texts[0]),
     )
 
 

@@ -192,14 +192,16 @@ the exact three steps, reproduced here for operators.
   carries the matching `X.Y.Z+cloudiful.N`, so a fork revision upgrades the
   release it forked and never downgrades a newer upstream release. The fork
   adds `fj pr attach`. Discovery ignores plain upstream and prerelease tag
-  candidates. An unreachable archive, a renamed asset, a selected release marked
-  draft or prerelease, or changed license bytes stops the update.
+  candidates. An unreachable archive, a renamed asset, or a selected release
+  marked draft or prerelease still stops the update; a changed license text is
+  reported as a warning while the exact tagged text ships.
 - `glab` comes from GitLab's official release tarballs. GitLab publishes an
   unsigned `checksums.txt` beside each release instead of a per-asset digest or
   signature, so the selected archive digests are read from that file; an
   unreachable or renamed archive, a foreign download link, a malformed or
-  missing selected checksum, a non-canonical release entry, or changed license
-  bytes stops the update instead of skipping the package.
+  missing selected checksum, or a non-canonical release entry stops the update
+  instead of skipping the package; changed license bytes only warn, and the
+  exact tagged text ships.
 - `opencode` comes from the official npm registry, whose archives are read in
   full to compute their SHA256 after the integrity check. One discovery run
   downloads about 220 MiB of OpenCode archives; a missing, malformed, or

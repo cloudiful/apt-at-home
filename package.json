@@ -11,6 +11,11 @@
     "check": "bun run typecheck && bun run worker:dry-run",
     "worker:dry-run": "bun run build:web && wrangler deploy --config worker/wrangler.jsonc --dry-run --outdir dist/worker"
   },
+  "overrides": {
+    "miniflare": {
+      "undici": "7.30.2"
+    }
+  },
   "allowScripts": {
     "esbuild@0.28.2": true,
     "workerd@1.20261006.1": true

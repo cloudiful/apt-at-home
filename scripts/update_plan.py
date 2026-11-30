@@ -222,7 +222,9 @@ def overlay_package(
     The publication instant follows the version: a new version takes the
     candidate's date and drops the old one when the candidate knows none,
     because a date belongs to exactly one release. A preserved version keeps
-    the date the entry already carries.
+    the date the entry already carries. A version advance also takes the
+    candidate's unambiguous upstream attribution; every other case, and a
+    candidate without one, keeps the entry's reviewed curated string.
     """
     name = str(entry.get("name"))
     license_id = entry.get("license")
@@ -250,6 +252,9 @@ def overlay_package(
     published_at = (
         _published_at(entry) if preserve_targets else candidate.upstream_published_at
     )
+    advancing = version_key(candidate.version) > version_key(
+        str(entry.get("version"))
+    )
     revision = debian_revision_for(name)
     result = {
         **{key: value for key, value in entry.items() if key not in relations},
@@ -263,6 +268,8 @@ def overlay_package(
         result["debian_revision"] = revision
     else:
         result.pop("debian_revision", None)
+    if advancing and candidate.attribution:
+        result["copyright"] = candidate.attribution
     if published_at:
         result["upstream_published_at"] = published_at
     else:

@@ -1,4 +1,4 @@
-"""Read reviewed vendor license texts and render Debian copyright metadata."""
+"""Resolve exact-version upstream notice texts and render Debian copyright metadata."""
 
 from __future__ import annotations
 
@@ -6,18 +6,35 @@ import re
 from pathlib import Path
 
 from .catalog import extra_license_paths_for
+from .license_sources import license_urls_for_version, resolve_license_sources
 from .manifest import Package
 
+_LICENSE_CACHE: dict[str, bytes] = {}
 
-def read_vendor_licenses(pkg: Package) -> tuple[str, ...]:
-    root = Path(__file__).resolve().parent.parent / "packaging" / "licenses" / pkg.name
+
+def license_texts_for(pkg: Package) -> tuple[str, ...]:
+    """Fetch the primary and supplemental notice texts of this exact version.
+
+    The text comes from the package's reviewed canonical URLs for its pinned
+    version and is bounded by the shared license ceiling, so a rebuilt `.deb`
+    ships the notice of its own upstream release instead of whatever baseline
+    happened to be vendored when the recipe was first reviewed.
+    """
     extras = extra_license_paths_for(pkg.name)
     if len(extras) != len(pkg.extra_license_urls):
         raise ValueError(f"{pkg.name} is missing reviewed extra license provenance")
-    return tuple(
-        (root / name).read_text(encoding="utf-8")
-        for name in ("LICENSE.txt", *extras)
+    expected_urls = license_urls_for_version(pkg.name, pkg.version)
+    if (pkg.license_url, *pkg.extra_license_urls) != expected_urls:
+        raise ValueError(
+            f"{pkg.name} {pkg.version} license sources are not the reviewed "
+            "canonical ones"
+        )
+    from .upstream import UrllibClient
+
+    sources = resolve_license_sources(
+        UrllibClient(), pkg.name, pkg.version, cache=_LICENSE_CACHE
     )
+    return sources.texts
 
 
 def copyright_text(pkg: Package, license_body: str, *extra_license_bodies: str) -> str:
