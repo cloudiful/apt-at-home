@@ -7,9 +7,7 @@ the assets of a Codeberg package are pinned by a SHA256 computed here from the
 official download. GitLab publishes a release checksums.txt instead of a digest
 per asset, so its selected digests are read from that file. Asset names, archive
 members, binaries, and dependencies come from the reviewed recipe rather than
-from the release payload, and the license bytes are compared against the
-vendored copy, so a licensing change is reported as a warning while the release
-still ships the exact tagged notice text.
+from the release payload.
 """
 
 from __future__ import annotations
@@ -28,7 +26,6 @@ from .catalog import (
     arches_for,
     exact_tag_release_for,
     fork_label_for,
-    license_path_for,
     max_archive_bytes_for,
     npm_package_for,
     npm_platform_package_for,
@@ -37,11 +34,7 @@ from .catalog import (
     source_for,
 )
 from .download import NPM_REGISTRY_HOST
-from .license_sources import (
-    check_license_sources,
-    resolve_license_sources,
-    vendor_license_sources,
-)
+from .license_sources import resolve_license_sources
 from .manifest import normalize_published_at
 from .upstream_assets import (
     asset_name,
@@ -534,24 +527,9 @@ def latest_stable(
     return release.repo, release.tag, release.assets
 
 
-def check_license(
-    client: HttpClient, *, package_name: str, repo: str, tag: str, vendored: bytes
-) -> str:
-    """Compare every reviewed license source and return the primary URL."""
-    if repo != repo_of(package_name):
-        raise ValueError(f"{package_name} license repository is not the reviewed upstream")
-    version = parse_stable_tag(package_name, tag)
-    sources = vendor_license_sources(package_name)
-    sources[license_path_for(package_name)] = vendored
-    primary, _ = check_license_sources(client, package_name, version, vendored=sources)
-    return primary
-
-
 def discover(
     client: HttpClient,
     package_name: str,
-    *,
-    vendored_license: bytes | None = None,
 ) -> Candidate:
     """Discover and fully validate the latest stable release of one package."""
     release = latest_release(client, package_name)
@@ -561,12 +539,7 @@ def discover(
         from .woodpecker_package import check_packaging_sources
 
         check_packaging_sources(client, tag)
-    sources = vendor_license_sources(package_name)
-    if vendored_license is not None:
-        sources[license_path_for(package_name)] = vendored_license
-    resolved = resolve_license_sources(
-        client, package_name, version, vendored=sources
-    )
+    resolved = resolve_license_sources(client, package_name, version)
     targets = {
         arch: {"url": assets[arch].url, "sha256": assets[arch].sha256}
         for arch in assets
