@@ -301,7 +301,6 @@ _BASE_RECIPES: dict[str, Recipe] = {
             "share/nvim/runtime/doc/uganda.txt",
             "share/nvim/runtime/pack/dist/opt/netrw/LICENSE.txt",
             "share/man/man1/nvim.1",
-            "share/applications/nvim.desktop",
             "share/icons/hicolor/128x128/apps/nvim.png",
         ),
         parsers=(
