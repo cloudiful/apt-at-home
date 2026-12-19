@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { Select } from '@cloudiful/ui/controls'
 
 import { CommandBlock } from '@/components/command-block'
 import {
@@ -8,7 +9,7 @@ import {
   sourcesCommand,
 } from '@/lib/catalog'
 import type { HomepageCopy } from '@/lib/locales'
-import type { PackageSummary } from '@/lib/types'
+import type { AppProps, PackageSummary } from '@/lib/types'
 
 /**
  * The ordered installation steps.
@@ -22,16 +23,27 @@ export function InstallSteps({
   origin,
   packages,
   copy,
+  access,
 }: {
+  access: AppProps['access']
   origin: string
   packages: readonly PackageSummary[] | null
   copy: HomepageCopy
 }) {
+  const [selected, setSelected] = React.useState('')
+  const [interactive, setInteractive] = React.useState(false)
+  React.useEffect(() => setInteractive(true), [])
+  const install = copy.steps.install
+  const choices = packages ?? []
+  const chosen = choices.filter(pkg => pkg.name === selected)
+  if (access === 'unavailable') return <p role="status">{install.unavailable}</p>
+
   return (
     <ol className="steps">
       <li>
         <h3 className="font-medium">{copy.steps.key.title}</h3>
-        <CommandBlock command={keyCommand(origin)} labels={copy.commands} />
+        {access === 'required' && <AuthDetails origin={origin} copy={copy} />}
+        <CommandBlock command={keyCommand(origin, access === 'required')} labels={copy.commands} />
         <details className="more">
           <summary>{copy.steps.key.fingerprintSummary}</summary>
           <p>{copy.steps.key.fingerprintNote}</p>
@@ -46,8 +58,19 @@ export function InstallSteps({
         <CommandBlock command={sourcesCommand(origin)} labels={copy.commands} />
       </li>
       <li>
-        <h3 className="font-medium">{copy.steps.install.title}</h3>
-        {installCommands(packages, {
+        <h3 className="font-medium">{install.title}</h3>
+        {interactive && choices.length > 0 && (
+          <label className="install-choice">
+            {copy.catalog.packageColumn}
+            <Select value={selected} onChange={event => setSelected(event.target.value)}>
+              <option value="">{install.updateOnly}</option>
+              {choices.map(pkg => <option key={pkg.name} value={pkg.name}>
+                {pkg.name}{pkg.architectures.length === 1 ? ` (${pkg.architectures[0]})` : ''}
+              </option>)}
+            </Select>
+          </label>
+        )}
+        {installCommands(chosen, {
           amd64: copy.steps.install.amd64Intro,
           arm64: copy.steps.install.arm64Intro,
         }).map((block) => (
@@ -69,18 +92,17 @@ export function InstallSteps({
  * steps that become necessary if the operator re-enables authentication; it
  * never carries a real token, only placeholders.
  */
-export function AuthDetails({ origin, copy }: { origin: string; copy: HomepageCopy }) {
-  const [credential = '', machine = '', curl = ''] = authCommands(origin)
+function AuthDetails({ origin, copy }: { origin: string; copy: HomepageCopy }) {
+  const [credential = '', machine = ''] = authCommands(origin)
 
   return (
-    <details className="more">
+    <details className="more" open>
       <summary>{copy.steps.auth.summary}</summary>
       <p>{copy.steps.auth.intro}</p>
       <CommandBlock command={credential} labels={copy.commands} />
       <p>{keywordProse(copy.steps.auth.fileLabel)}</p>
       <CommandBlock command={machine} labels={copy.commands} />
       <p>{copy.steps.auth.curlNote}</p>
-      <CommandBlock command={curl} labels={copy.commands} />
     </details>
   )
 }

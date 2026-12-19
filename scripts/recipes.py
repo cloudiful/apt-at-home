@@ -347,4 +347,54 @@ def _cli_recipes() -> dict[str, Recipe]:
     return make_cli_recipes(Recipe)
 
 
-RECIPES: dict[str, Recipe] = {**_BASE_RECIPES, **_cli_recipes()}
+_LIBS = "libc6 (>= 2.35), libgcc-s1"
+_AUDIO = "libasound2 | libasound2t64"
+_GPU = "libvulkan1 | libegl1"
+_XKB = "libxkbcommon0"
+_WINDOW = (
+    f"{_XKB}, libxkbcommon-x11-0, libwayland-client0, libx11-6, libx11-xcb1, "
+    "libxcb1, libxcursor1, libxi6"
+)
+_ARTCRAFT_DEPS = {
+    **dict.fromkeys((
+        "cadcraft", "fontcraft", "gridcraft", "lightcraft", "pdfcraft", "vectorcraft", "wordcraft",
+    ), f"{_LIBS}, {_XKB}, {_GPU}"),
+    **dict.fromkeys((
+        "artcraft-launcher", "craft-anything", "figcraft", "materialcraft", "photocraft", "texturecraft",
+    ), f"{_LIBS}, {_WINDOW}, {_GPU}"),
+    "anicraft": f"{_LIBS}, {_AUDIO}, {_WINDOW}, {_GPU}",
+    "art-craft": "libwebkit2gtk-4.1-0, libgtk-3-0",
+    "deckcraft": f"{_LIBS}, {_XKB}, {_AUDIO}, {_GPU}",
+    "designcraft": f"{_LIBS}, {_XKB}, libxkbcommon-x11-0, {_GPU}",
+    "effectcraft": f"{_LIBS}, {_XKB}, {_GPU}, {_AUDIO}",
+    "filmcraft": f"{_LIBS}, {_XKB}, {_GPU}, {_AUDIO}",
+    "soundcraft": f"{_LIBS}, {_AUDIO}, {_XKB}, {_GPU}",
+}
+
+
+def _artcraft_recipe(name: str, depends: str) -> Recipe:
+    binary = "artcraft" if name == "art-craft" else name
+    repo = "craft-launcher" if name == "artcraft-launcher" else binary
+    extra = "craft-ai-mcp" if name == "artcraft-launcher" else f"{name}-cli"
+    triples = MappingProxyType({"amd64": "x86_64", "arm64": "aarch64"})
+    asset = "{upstream}-{version}-linux-{triple}.deb"
+    return Recipe(
+        name=name, upstream=binary, repo=f"storytold/{repo}",
+        tag_prefix="artcraft-v" if name == "art-craft" else "v",
+        license_id="MIT OR Apache-2.0", license_path="LICENSE-MIT",
+        extra_license_paths=("LICENSE-APACHE",),
+        asset=asset, triples=triples, member="usr/bin/{binary}", binary=binary,
+        assets=MappingProxyType({
+            arch: asset.replace("{triple}", triple) for arch, triple in triples.items()
+        }),
+        official_deb_arches=tuple(triples),
+        additional_members=MappingProxyType(
+            {} if name in ("art-craft", "fontcraft") else {f"usr/bin/{extra}": extra}
+        ),
+        depends=MappingProxyType(dict.fromkeys(triples, depends)),
+        max_archive_bytes=320 * 1024 * 1024,
+    )
+
+
+ARTCRAFT_RECIPES = {name: _artcraft_recipe(name, deps) for name, deps in _ARTCRAFT_DEPS.items()}
+RECIPES: dict[str, Recipe] = {**_BASE_RECIPES, **_cli_recipes(), **ARTCRAFT_RECIPES}

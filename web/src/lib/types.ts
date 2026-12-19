@@ -46,6 +46,7 @@ export interface UpdateStatus {
 
 /** Everything the page renders from. */
 export interface AppProps {
+  readonly access: 'public' | 'required' | 'unavailable'
   /** Locale the page is served in. */
   readonly locale: Locale
   /** Origin the install commands are built from. */

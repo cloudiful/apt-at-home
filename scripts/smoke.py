@@ -24,8 +24,10 @@ import sys
 import tempfile
 from pathlib import Path
 
-from .common import require_tool
-from .manifest import Manifest, deb_filename, expected_debs, load_manifest
+from .artcraft_package import check_artcraft_deb
+from .common import require_tool, sha256_file
+from .manifest import Manifest, Package, deb_filename, expected_debs, load_manifest
+from .recipes import ARTCRAFT_RECIPES
 from .smoke_package import (
     ELF_MACHINE,
     MAX_BINARY_BYTES,
@@ -97,6 +99,12 @@ def check_pool(manifest: Manifest, pool: Path, arches: tuple[str, ...]) -> list[
                 deb = pool / deb_filename(pkg, arch, manifest)
                 if not deb.is_file():
                     raise SmokeError(f"pool is missing {deb.name}")
+                if pkg.name in ARTCRAFT_RECIPES and pkg.name != "art-craft":
+                    if sha256_file(deb) != pkg.targets[arch].sha256:
+                        raise SmokeError(f"{deb.name}: upstream digest mismatch")
+                    check_artcraft_deb(pkg, arch, manifest, deb)
+                    findings.append(f"{deb.name}: verified official desktop package")
+                    continue
                 extracted = _extract(deb, Path(scratch) / f"{pkg.name}-{arch}")
                 if is_woodpecker(pkg.name):
                     checker = (

@@ -14,6 +14,7 @@ from .common import sha256_bytes
 from .manifest import deb_filename, debian_version, expected_debs_for_arch
 from .metadata import ARCHES
 from .package_index import check_arch_packages, parse_stanzas
+from .recipes import ARTCRAFT_RECIPES
 from .release_verify import BaselineUnavailable, TrustedRelease
 from .storage import DEB_NAME, MAX_DEB_BYTES, ObjectNotFound, Source
 
@@ -96,12 +97,14 @@ def restore_pool(release: TrustedRelease, source: Source, output_root: Path) -> 
         stale.unlink()
     restored: list[Path] = []
     for entry in pool_entries(release):
-        if entry.size > MAX_DEB_BYTES:
+        recipe = ARTCRAFT_RECIPES.get(entry.name.partition("_")[0])
+        limit = recipe.max_archive_bytes if recipe else MAX_DEB_BYTES
+        if entry.size > limit:
             raise ValueError(
-                f"{entry.name} declares {entry.size} bytes, over the {MAX_DEB_BYTES} limit"
+                f"{entry.name} declares {entry.size} bytes, over the {limit} limit"
             )
         try:
-            payload = source.get(f"pool/{entry.name}", max_bytes=MAX_DEB_BYTES)
+            payload = source.get(f"pool/{entry.name}", max_bytes=limit)
         except ObjectNotFound as exc:
             raise BaselineUnavailable(f"published pool is missing {entry.name}") from exc
         if len(payload) != entry.size:
