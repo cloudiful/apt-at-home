@@ -21,8 +21,10 @@
     "workerd@1.20261006.1": true
   },
   "dependencies": {
+    "@cloudiful/ui": "github:cloudiful/ui#main",
     "@radix-ui/react-dropdown-menu": "2.2.1",
     "@radix-ui/react-slot": "1.5.0",
+    "@tanstack/react-table": "9.3.1",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
     "lucide-react": "1.61.0",

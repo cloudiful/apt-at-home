@@ -19,6 +19,7 @@
  */
 import { renderToString } from 'react-dom/server.edge';
 import { App } from '../../web/src/app';
+import { resolveAuthMode } from './auth.js';
 import { CLIENT_SCRIPT_URL, CLIENT_STYLE_URLS, THEME_INIT_URL } from './assets.js';
 import { documentLanguage, resolveLocale } from './i18n.js';
 import { loadCatalog } from './packages.js';
@@ -82,6 +83,7 @@ export async function handleRoot(request: Request, env: Env): Promise<Response |
   // longer than their own budget.
   const [catalog, stats, updateStatus] = await Promise.all([loadCatalog(env), loadPublicStats(env), loadUpdateStatus(env)]);
   const packages: readonly PackageSummary[] | null = catalog.ok ? catalog.packages : null;
+  const auth = resolveAuthMode(env.AUTH_REQUIRED);
   return homepageResponse(
     request.method,
     url.origin,
@@ -90,6 +92,7 @@ export async function handleRoot(request: Request, env: Env): Promise<Response |
     now,
     stats === null ? undefined : stats,
     updateStatus,
+    auth.ok ? auth.mode : 'unavailable',
   );
 }
 
@@ -101,8 +104,9 @@ function homepageResponse(
   now: string,
   stats: AppProps['stats'],
   updateStatus: AppProps['updateStatus'],
+  access: AppProps['access'],
 ): Response {
-  const document = renderHomepageDocument({ locale, origin, packages, now, stats, updateStatus });
+  const document = renderHomepageDocument({ locale, origin, packages, now, stats, updateStatus, access });
   const length = encoder.encode(document).byteLength;
   const headers = {
     'Content-Type': 'text/html; charset=utf-8',

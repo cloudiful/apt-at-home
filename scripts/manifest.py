@@ -20,6 +20,7 @@ from pathlib import Path
 from types import MappingProxyType
 
 from .archive_tree import top_root
+from .recipes import ARTCRAFT_RECIPES
 from .catalog import (
     KNOWN_PACKAGES,
     RECIPES,
@@ -667,9 +668,17 @@ def parse_package(raw: object, *, allow_legacy_payload: bool = False) -> Package
         )
         if not _BINARY.fullmatch(binary):
             raise ValueError(f"invalid binary name for {name} {arch}")
-        depends = check_relations(
-            f"depends for {name} {arch}", str(target_raw.get("depends", "") or "")
-        )
+        depends = str(target_raw.get("depends", "") or "")
+        if name in ARTCRAFT_RECIPES:
+            recipe = ARTCRAFT_RECIPES[name]
+            if (
+                depends != recipe.depends[arch] or binary != recipe.binary
+                or member != archive_member(name, version, arch)
+                or additional != additional_binaries_for(name, version, arch)
+            ):
+                raise ValueError(f"{name} {arch} does not match the reviewed desktop package")
+        else:
+            depends = check_relations(f"depends for {name} {arch}", depends)
         if legacy_target and not _is_reviewed_legacy_target(
             name, version, arch,
             url=url,

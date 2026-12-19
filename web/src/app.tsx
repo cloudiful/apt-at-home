@@ -1,4 +1,4 @@
-import { AuthDetails, InstallSteps } from '@/components/install-steps'
+import { InstallSteps } from '@/components/install-steps'
 import { FairUse } from '@/components/fair-use'
 import { Header } from '@/components/header'
 import { PackageTable } from '@/components/package-table'
@@ -16,7 +16,7 @@ import type { AppProps } from '@/lib/types'
  * catalog the server read. The page keeps its shape without JavaScript: the
  * markup is the document, and the client only takes over the controls.
  */
-export function App({ locale, origin, packages, now, stats, updateStatus }: AppProps) {
+export function App({ locale, origin, packages, now, stats, updateStatus, access }: AppProps) {
   const copy = copyFor(locale)
 
   return (
@@ -37,8 +37,7 @@ export function App({ locale, origin, packages, now, stats, updateStatus }: AppP
               <h2 id="steps" className="mb-3 border-b pb-1.5 text-lg">
                 {copy.stepsHeading}
               </h2>
-              <InstallSteps origin={origin} packages={packages} copy={copy} />
-              <AuthDetails origin={origin} copy={copy} />
+              <InstallSteps origin={origin} packages={packages} copy={copy} access={access} />
             </section>
 
             <FairUse copy={copy} />

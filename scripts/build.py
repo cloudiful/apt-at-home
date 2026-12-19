@@ -8,6 +8,8 @@ from collections.abc import Iterable
 from pathlib import Path
 
 from .archive_tree import inventory_tree
+from .artcraft_package import check_artcraft_deb
+from .recipes import ARTCRAFT_RECIPES
 from .catalog import (
     archive_suffix_for,
     max_archive_bytes_for,
@@ -174,7 +176,14 @@ def build_all(
                 # Nothing in the archive is executed during the host build.
                 output_deb = pool_dir / deb_filename(pkg, arch, manifest)
                 candidate = tmpdir / f"{pkg.name}-{arch}-candidate.deb"
-                if pkg.name in WOODPECKER_PACKAGES:
+                if pkg.name in ARTCRAFT_RECIPES:
+                    studio = tmpdir / f"studio-{arch}" if pkg.name == "art-craft" else None
+                    check_artcraft_deb(pkg, arch, manifest, archive, studio_stage=studio)
+                    if studio is None:
+                        candidate = archive
+                    else:
+                        build_deb(studio, candidate)
+                elif pkg.name in WOODPECKER_PACKAGES:
                     _build_woodpecker(pkg, arch, manifest, archive, candidate, tmpdir)
                 else:
                     stage = _stage_target(pkg, arch, manifest, archive, tmpdir)

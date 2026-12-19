@@ -7,9 +7,22 @@
  * from the published catalog.
  */
 import type { Locale } from './types'
+import type { Category } from './package-info'
 
 /** Prose for the published-package section. */
 export interface CatalogCopy {
+  readonly categories: Record<Category, string>
+  readonly all: string
+  readonly search: string
+  readonly category: string
+  readonly sort: string
+  readonly newest: string
+  readonly oldest: string
+  readonly reset: string
+  readonly noResults: string
+  readonly install: string
+  readonly total: (count: number) => string
+  readonly pagination: { previous: string; next: string; pageSize: string; goToPage: (page: number) => string }
   readonly heading: string
   readonly caption: string
   readonly packageColumn: string
@@ -72,6 +85,8 @@ export interface SourcesStepCopy {
 /** Prose for the update-and-install step. */
 export interface InstallStepCopy {
   readonly title: string
+  readonly updateOnly: string
+  readonly unavailable: string
   readonly amd64Intro: string
   readonly arm64Intro: string
 }
@@ -162,6 +177,11 @@ const en: HomepageCopy = {
   catalog: {
     heading: 'Published packages',
     caption: 'Published packages',
+    categories: { terminal: 'Terminal', development: 'Development', automation: 'Git & DevOps', ai: 'AI tools', design: 'Design', media: 'Audio & video', office: 'Office', other: 'Other' },
+    all: 'All categories', category: 'Category', search: 'Find package or command',
+    sort: 'Sort by', newest: 'Latest release', oldest: 'Oldest release', reset: 'Reset', noResults: 'No matching packages',
+    install: 'Copy install command', total: n => `${n} ${n === 1 ? 'package' : 'packages'}`,
+    pagination: { previous: 'Previous', next: 'Next', pageSize: 'Per page', goToPage: n => `Page ${n}` },
     packageColumn: 'Package',
     versionColumn: 'Upstream version',
     architectureColumn: 'Architecture',
@@ -193,17 +213,19 @@ const en: HomepageCopy = {
       title: 'Add the repository',
     },
     install: {
-      title: 'Update and install',
+      title: 'Update the index and optionally install a package',
+      updateOnly: 'Update index only',
+      unavailable: 'Repository access is unavailable. Contact the administrator.',
       amd64Intro: 'Only on amd64:',
       arm64Intro: 'Only on arm64:',
     },
     auth: {
-      summary: 'Device credentials (only when authentication is enabled)',
+      summary: 'Configure device credentials first',
       intro:
-        'This repository currently serves downloads anonymously. If the administrator re-enables the credential gate, write a credential file and fetch the key with your device credentials instead; the source entry does not change.',
+        'Replace DEVICE and TOKEN in the file with the credentials supplied by the administrator.',
       fileLabel: 'File contents ({machine} uses the full source address):',
       curlNote:
-        'With the gate enabled, the key fetch uses your device name and prompts for the password instead of the anonymous command above:',
+        'In the command below, replace DEVICE with the device name. Enter the token at the password prompt.',
     },
   },
   commands: {
@@ -253,6 +275,11 @@ const zh: HomepageCopy = {
   catalog: {
     heading: '已发布的软件包',
     caption: '已发布的软件包',
+    categories: { terminal: '终端工具', development: '开发工具', automation: 'Git 与运维', ai: 'AI 工具', design: '图形设计', media: '影音制作', office: '办公文档', other: '其他' },
+    all: '全部分类', category: '分类', search: '搜索软件包或命令',
+    sort: '排序方式', newest: '最近发布', oldest: '最早发布', reset: '重置', noResults: '没有匹配的软件包',
+    install: '复制安装命令', total: n => `共 ${n} 个软件包`,
+    pagination: { previous: '上一页', next: '下一页', pageSize: '每页', goToPage: n => `第 ${n} 页` },
     packageColumn: '软件包',
     versionColumn: '上游版本',
     architectureColumn: '架构',
@@ -284,17 +311,19 @@ const zh: HomepageCopy = {
       title: '添加软件源',
     },
     install: {
-      title: '更新并安装',
+      title: '更新索引，按需安装',
+      updateOnly: '仅更新索引',
+      unavailable: '软件源暂时不可用，请联系管理员。',
       amd64Intro: '仅 amd64：',
       arm64Intro: '仅 arm64：',
     },
     auth: {
-      summary: '设备凭据（仅在启用认证时）',
+      summary: '先配置设备凭据',
       intro:
-        '当前软件源匿名提供下载。若管理员重新启用凭据校验，请写入凭据文件并使用设备凭据获取公钥；源条目本身不变。',
+        '在文件中将 DEVICE 和 TOKEN 替换为管理员提供的设备名和令牌。',
       fileLabel: '文件内容（{machine} 使用完整来源地址）：',
       curlNote:
-        '启用校验后，获取公钥改用设备名并提示输入密码，而非上面的匿名命令：',
+        '在下方下载命令中替换 DEVICE，提示输入密码时再输入令牌。',
     },
   },
   commands: {

@@ -31,7 +31,12 @@ class SmokeError(RuntimeError):
 
 def elf_machine(path: Path) -> str:
     """Return the ELF machine name of a binary without executing it."""
-    header = path.read_bytes()[:20]
+    with path.open("rb") as stream:
+        header = stream.read(20)
+    return elf_header_machine(header, path)
+
+
+def elf_header_machine(header: bytes, path: Path) -> str:
     if len(header) < 20 or header[:4] != b"\x7fELF":
         raise SmokeError(f"{path} is not an ELF binary")
     little_endian = header[5] == 1

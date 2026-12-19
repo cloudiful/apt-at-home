@@ -16,9 +16,10 @@ export interface CommandBlock {
 }
 
 /** The commands that install the repository signing key. */
-export function keyCommand(origin: string): string {
-  return `sudo install -d -m0755 /etc/apt/keyrings
-sudo curl --fail --show-error --output /etc/apt/keyrings/apt-at-home.asc ${origin}/key.asc
+export function keyCommand(origin: string, authenticated = false): string {
+  return `sudo install -d -m 0755 /etc/apt/keyrings &&
+sudo curl -fsS${authenticated ? ' --user DEVICE' : ''} ${origin}/key.asc \\
+  -o /etc/apt/keyrings/apt-at-home.asc &&
 sudo chmod 0644 /etc/apt/keyrings/apt-at-home.asc`
 }
 
@@ -87,7 +88,6 @@ sudo touch /etc/apt/auth.conf.d/apt-at-home.conf
 sudo chmod 600 /etc/apt/auth.conf.d/apt-at-home.conf
 sudoedit /etc/apt/auth.conf.d/apt-at-home.conf`,
     `machine ${origin} login DEVICE password TOKEN`,
-    `sudo curl --fail --show-error --user DEVICE --output /etc/apt/keyrings/apt-at-home.asc ${origin}/key.asc`,
   ]
 }
 

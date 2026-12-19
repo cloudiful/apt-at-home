@@ -580,6 +580,734 @@
           "binary": "woodpecker-cli"
         }
       }
+    },
+    {
+      "name": "anicraft",
+      "version": "0.3.0",
+      "homepage": "https://github.com/storytold/anicraft",
+      "description": "Open-source, native 2D animation studio.",
+      "license": "MIT OR Apache-2.0",
+      "copyright": "Copyright (c) 2026 ArtCraft Team and the AniCraft contributors",
+      "targets": {
+        "amd64": {
+          "url": "https://github.com/storytold/anicraft/releases/download/v0.3.0/anicraft-0.3.0-linux-x86_64.deb",
+          "sha256": "764c5950435a77f84322456edebbba76dd93e274bfce1e05e90a9ce247a28d08",
+          "archive_member": "usr/bin/anicraft",
+          "additional_binaries": {
+            "usr/bin/anicraft-cli": "anicraft-cli"
+          },
+          "binary": "anicraft",
+          "depends": "libc6 (>= 2.35), libgcc-s1, libasound2 | libasound2t64, libxkbcommon0, libxkbcommon-x11-0, libwayland-client0, libx11-6, libx11-xcb1, libxcb1, libxcursor1, libxi6, libvulkan1 | libegl1",
+          "official_deb": true
+        },
+        "arm64": {
+          "url": "https://github.com/storytold/anicraft/releases/download/v0.3.0/anicraft-0.3.0-linux-aarch64.deb",
+          "sha256": "13d621cac4cf37fcf96159d3f27f0e77314fba208e6e80c2ee398d0c9f53f842",
+          "archive_member": "usr/bin/anicraft",
+          "additional_binaries": {
+            "usr/bin/anicraft-cli": "anicraft-cli"
+          },
+          "binary": "anicraft",
+          "depends": "libc6 (>= 2.35), libgcc-s1, libasound2 | libasound2t64, libxkbcommon0, libxkbcommon-x11-0, libwayland-client0, libx11-6, libx11-xcb1, libxcb1, libxcursor1, libxi6, libvulkan1 | libegl1",
+          "official_deb": true
+        }
+      },
+      "extra_license_urls": [
+        "https://raw.githubusercontent.com/storytold/anicraft/v0.3.0/LICENSE-APACHE"
+      ],
+      "license_url": "https://raw.githubusercontent.com/storytold/anicraft/v0.3.0/LICENSE-MIT",
+      "upstream_published_at": "2026-11-28T08:56:06Z"
+    },
+    {
+      "name": "art-craft",
+      "version": "0.41.1",
+      "homepage": "https://github.com/storytold/artcraft",
+      "description": "AI image and video creation",
+      "license": "MIT OR Apache-2.0",
+      "copyright": "Copyright (c) 2026 ArtCraft Team and the ArtCraft contributors",
+      "targets": {
+        "amd64": {
+          "url": "https://github.com/storytold/artcraft/releases/download/artcraft-v0.41.1/artcraft-0.41.1-linux-x86_64.deb",
+          "sha256": "91b3d69c2e707b60c4cad6c14eca6b3dc8bf62570738cdf10f0acbe3570b74a2",
+          "archive_member": "usr/bin/artcraft",
+          "binary": "artcraft",
+          "depends": "libwebkit2gtk-4.1-0, libgtk-3-0",
+          "official_deb": true
+        },
+        "arm64": {
+          "url": "https://github.com/storytold/artcraft/releases/download/artcraft-v0.41.1/artcraft-0.41.1-linux-aarch64.deb",
+          "sha256": "86e732287afeb640f6ef77d823f4291dc9b8cd045de6ae1137cd3729156291dd",
+          "archive_member": "usr/bin/artcraft",
+          "binary": "artcraft",
+          "depends": "libwebkit2gtk-4.1-0, libgtk-3-0",
+          "official_deb": true
+        }
+      },
+      "extra_license_urls": [
+        "https://raw.githubusercontent.com/storytold/artcraft/artcraft-v0.41.1/LICENSE-APACHE"
+      ],
+      "license_url": "https://raw.githubusercontent.com/storytold/artcraft/artcraft-v0.41.1/LICENSE-MIT",
+      "upstream_published_at": "2026-11-07T02:49:42Z"
+    },
+    {
+      "name": "artcraft-launcher",
+      "version": "0.21.0",
+      "homepage": "https://github.com/storytold/craft-launcher",
+      "description": "Install, update and launch the Craft App Suite.",
+      "license": "MIT OR Apache-2.0",
+      "copyright": "Copyright (c) 2026 ArtCraft Team and the ArtCraft Launcher contributors",
+      "targets": {
+        "amd64": {
+          "url": "https://github.com/storytold/craft-launcher/releases/download/v0.21.0/artcraft-launcher-0.21.0-linux-x86_64.deb",
+          "sha256": "5a35659d27f10a00d4fc579e3f7a6735bd88f9e335394b95e7b879553f0b967b",
+          "archive_member": "usr/bin/artcraft-launcher",
+          "additional_binaries": {
+            "usr/bin/craft-ai-mcp": "craft-ai-mcp"
+          },
+          "binary": "artcraft-launcher",
+          "depends": "libc6 (>= 2.35), libgcc-s1, libxkbcommon0, libxkbcommon-x11-0, libwayland-client0, libx11-6, libx11-xcb1, libxcb1, libxcursor1, libxi6, libvulkan1 | libegl1",
+          "official_deb": true
+        },
+        "arm64": {
+          "url": "https://github.com/storytold/craft-launcher/releases/download/v0.21.0/artcraft-launcher-0.21.0-linux-aarch64.deb",
+          "sha256": "71c034789966456b91e09cebc7391cb95e76354e14b9be44ba535a59dee0072f",
+          "archive_member": "usr/bin/artcraft-launcher",
+          "additional_binaries": {
+            "usr/bin/craft-ai-mcp": "craft-ai-mcp"
+          },
+          "binary": "artcraft-launcher",
+          "depends": "libc6 (>= 2.35), libgcc-s1, libxkbcommon0, libxkbcommon-x11-0, libwayland-client0, libx11-6, libx11-xcb1, libxcb1, libxcursor1, libxi6, libvulkan1 | libegl1",
+          "official_deb": true
+        }
+      },
+      "extra_license_urls": [
+        "https://raw.githubusercontent.com/storytold/craft-launcher/v0.21.0/LICENSE-APACHE"
+      ],
+      "license_url": "https://raw.githubusercontent.com/storytold/craft-launcher/v0.21.0/LICENSE-MIT",
+      "upstream_published_at": "2026-12-14T20:22:40Z"
+    },
+    {
+      "name": "cadcraft",
+      "version": "0.22.1",
+      "homepage": "https://github.com/storytold/cadcraft",
+      "description": "Computer-aided design and 2D drafting",
+      "license": "MIT OR Apache-2.0",
+      "copyright": "Copyright (c) 2026 ArtCraft Team and the CADCraft contributors",
+      "targets": {
+        "amd64": {
+          "url": "https://github.com/storytold/cadcraft/releases/download/v0.22.1/cadcraft-0.22.1-linux-x86_64.deb",
+          "sha256": "1c3a0efad21aee1c34815b8d701451ccc146413ccb59727171ec4b1afa394c03",
+          "archive_member": "usr/bin/cadcraft",
+          "additional_binaries": {
+            "usr/bin/cadcraft-cli": "cadcraft-cli"
+          },
+          "binary": "cadcraft",
+          "depends": "libc6 (>= 2.35), libgcc-s1, libxkbcommon0, libvulkan1 | libegl1",
+          "official_deb": true
+        },
+        "arm64": {
+          "url": "https://github.com/storytold/cadcraft/releases/download/v0.22.1/cadcraft-0.22.1-linux-aarch64.deb",
+          "sha256": "08105000322712bd32e89a33484daff600e9c5625b824eb7b3e20b18005afbe0",
+          "archive_member": "usr/bin/cadcraft",
+          "additional_binaries": {
+            "usr/bin/cadcraft-cli": "cadcraft-cli"
+          },
+          "binary": "cadcraft",
+          "depends": "libc6 (>= 2.35), libgcc-s1, libxkbcommon0, libvulkan1 | libegl1",
+          "official_deb": true
+        }
+      },
+      "extra_license_urls": [
+        "https://raw.githubusercontent.com/storytold/cadcraft/v0.22.1/LICENSE-APACHE"
+      ],
+      "license_url": "https://raw.githubusercontent.com/storytold/cadcraft/v0.22.1/LICENSE-MIT",
+      "upstream_published_at": "2026-12-17T08:05:23Z"
+    },
+    {
+      "name": "craft-anything",
+      "version": "0.7.0",
+      "homepage": "https://github.com/storytold/craft-anything",
+      "description": "Find out how any software works, then craft your own.",
+      "license": "MIT OR Apache-2.0",
+      "copyright": "Copyright (c) 2026 ArtCraft Team and the Craft Anything contributors",
+      "targets": {
+        "amd64": {
+          "url": "https://github.com/storytold/craft-anything/releases/download/v0.7.0/craft-anything-0.7.0-linux-x86_64.deb",
+          "sha256": "565658dd814e51b342c93af69190a303e72fe0941de11125b4614a39edeab4a6",
+          "archive_member": "usr/bin/craft-anything",
+          "additional_binaries": {
+            "usr/bin/craft-anything-cli": "craft-anything-cli"
+          },
+          "binary": "craft-anything",
+          "depends": "libc6 (>= 2.35), libgcc-s1, libxkbcommon0, libxkbcommon-x11-0, libwayland-client0, libx11-6, libx11-xcb1, libxcb1, libxcursor1, libxi6, libvulkan1 | libegl1",
+          "official_deb": true
+        },
+        "arm64": {
+          "url": "https://github.com/storytold/craft-anything/releases/download/v0.7.0/craft-anything-0.7.0-linux-aarch64.deb",
+          "sha256": "28864e0ac46119ac9840aa0023dca4cffa911192df0f6feb47ae208df3460262",
+          "archive_member": "usr/bin/craft-anything",
+          "additional_binaries": {
+            "usr/bin/craft-anything-cli": "craft-anything-cli"
+          },
+          "binary": "craft-anything",
+          "depends": "libc6 (>= 2.35), libgcc-s1, libxkbcommon0, libxkbcommon-x11-0, libwayland-client0, libx11-6, libx11-xcb1, libxcb1, libxcursor1, libxi6, libvulkan1 | libegl1",
+          "official_deb": true
+        }
+      },
+      "extra_license_urls": [
+        "https://raw.githubusercontent.com/storytold/craft-anything/v0.7.0/LICENSE-APACHE"
+      ],
+      "license_url": "https://raw.githubusercontent.com/storytold/craft-anything/v0.7.0/LICENSE-MIT",
+      "upstream_published_at": "2026-12-08T17:40:00Z"
+    },
+    {
+      "name": "deckcraft",
+      "version": "0.20.0",
+      "homepage": "https://github.com/storytold/deckcraft",
+      "description": "Presentation editor and slideshow player",
+      "license": "MIT OR Apache-2.0",
+      "copyright": "Copyright (c) 2026 ArtCraft Team and the DeckCraft contributors",
+      "targets": {
+        "amd64": {
+          "url": "https://github.com/storytold/deckcraft/releases/download/v0.20.0/deckcraft-0.20.0-linux-x86_64.deb",
+          "sha256": "523211d540a89bf9e9750ed08dfe5b00a35a7c33e8b0fba3175d542601be58b7",
+          "archive_member": "usr/bin/deckcraft",
+          "additional_binaries": {
+            "usr/bin/deckcraft-cli": "deckcraft-cli"
+          },
+          "binary": "deckcraft",
+          "depends": "libc6 (>= 2.35), libgcc-s1, libxkbcommon0, libasound2 | libasound2t64, libvulkan1 | libegl1",
+          "official_deb": true
+        },
+        "arm64": {
+          "url": "https://github.com/storytold/deckcraft/releases/download/v0.20.0/deckcraft-0.20.0-linux-aarch64.deb",
+          "sha256": "96a66b13d075195d5cd813c1d5144b7f1db42d23b5a13889f29d2a9b2cd3c2d7",
+          "archive_member": "usr/bin/deckcraft",
+          "additional_binaries": {
+            "usr/bin/deckcraft-cli": "deckcraft-cli"
+          },
+          "binary": "deckcraft",
+          "depends": "libc6 (>= 2.35), libgcc-s1, libxkbcommon0, libasound2 | libasound2t64, libvulkan1 | libegl1",
+          "official_deb": true
+        }
+      },
+      "extra_license_urls": [
+        "https://raw.githubusercontent.com/storytold/deckcraft/v0.20.0/LICENSE-APACHE"
+      ],
+      "license_url": "https://raw.githubusercontent.com/storytold/deckcraft/v0.20.0/LICENSE-MIT",
+      "upstream_published_at": "2026-11-28T20:55:59Z"
+    },
+    {
+      "name": "designcraft",
+      "version": "0.22.0",
+      "homepage": "https://github.com/storytold/designcraft",
+      "description": "Open-source, native page layout and publishing that works the way InDesign users expect.",
+      "license": "MIT OR Apache-2.0",
+      "copyright": "Copyright (c) 2026 ArtCraft Team and the DesignCraft contributors",
+      "targets": {
+        "amd64": {
+          "url": "https://github.com/storytold/designcraft/releases/download/v0.22.0/designcraft-0.22.0-linux-x86_64.deb",
+          "sha256": "f8f15868641670ca866fa065e2d414d50b9d9c452ddea4ac2a892043c242d4c7",
+          "archive_member": "usr/bin/designcraft",
+          "additional_binaries": {
+            "usr/bin/designcraft-cli": "designcraft-cli"
+          },
+          "binary": "designcraft",
+          "depends": "libc6 (>= 2.35), libgcc-s1, libxkbcommon0, libxkbcommon-x11-0, libvulkan1 | libegl1",
+          "official_deb": true
+        },
+        "arm64": {
+          "url": "https://github.com/storytold/designcraft/releases/download/v0.22.0/designcraft-0.22.0-linux-aarch64.deb",
+          "sha256": "535fe2484454c603fd45c8a29a4cbbd2f1a5a843e895a55bbc6bd9019ded4da8",
+          "archive_member": "usr/bin/designcraft",
+          "additional_binaries": {
+            "usr/bin/designcraft-cli": "designcraft-cli"
+          },
+          "binary": "designcraft",
+          "depends": "libc6 (>= 2.35), libgcc-s1, libxkbcommon0, libxkbcommon-x11-0, libvulkan1 | libegl1",
+          "official_deb": true
+        }
+      },
+      "extra_license_urls": [
+        "https://raw.githubusercontent.com/storytold/designcraft/v0.22.0/LICENSE-APACHE"
+      ],
+      "license_url": "https://raw.githubusercontent.com/storytold/designcraft/v0.22.0/LICENSE-MIT",
+      "upstream_published_at": "2026-11-28T21:18:29Z"
+    },
+    {
+      "name": "effectcraft",
+      "version": "0.26.0",
+      "homepage": "https://github.com/storytold/effectcraft",
+      "description": "Open-source motion graphics and visual effects compositor.",
+      "license": "MIT OR Apache-2.0",
+      "copyright": "Copyright (c) 2026 ArtCraft Team and the EffectCraft contributors",
+      "targets": {
+        "amd64": {
+          "url": "https://github.com/storytold/effectcraft/releases/download/v0.26.0/effectcraft-0.26.0-linux-x86_64.deb",
+          "sha256": "b14ea7e47d32d7445e0d107373528b619c49bccf3a9715e400b6f5632b5ee0d5",
+          "archive_member": "usr/bin/effectcraft",
+          "additional_binaries": {
+            "usr/bin/effectcraft-cli": "effectcraft-cli"
+          },
+          "binary": "effectcraft",
+          "depends": "libc6 (>= 2.35), libgcc-s1, libxkbcommon0, libvulkan1 | libegl1, libasound2 | libasound2t64",
+          "official_deb": true
+        },
+        "arm64": {
+          "url": "https://github.com/storytold/effectcraft/releases/download/v0.26.0/effectcraft-0.26.0-linux-aarch64.deb",
+          "sha256": "7f4701cc1e2528d001ea802aad08d7709f75fbbe580ada63fce558384e6b4f71",
+          "archive_member": "usr/bin/effectcraft",
+          "additional_binaries": {
+            "usr/bin/effectcraft-cli": "effectcraft-cli"
+          },
+          "binary": "effectcraft",
+          "depends": "libc6 (>= 2.35), libgcc-s1, libxkbcommon0, libvulkan1 | libegl1, libasound2 | libasound2t64",
+          "official_deb": true
+        }
+      },
+      "extra_license_urls": [
+        "https://raw.githubusercontent.com/storytold/effectcraft/v0.26.0/LICENSE-APACHE"
+      ],
+      "license_url": "https://raw.githubusercontent.com/storytold/effectcraft/v0.26.0/LICENSE-MIT",
+      "upstream_published_at": "2026-11-29T09:09:26Z"
+    },
+    {
+      "name": "figcraft",
+      "version": "0.21.0",
+      "homepage": "https://github.com/storytold/figcraft",
+      "description": "Open-source, native interface design and prototyping tool.",
+      "license": "MIT OR Apache-2.0",
+      "copyright": "Copyright (c) 2026 ArtCraft Team and the FigCraft contributors",
+      "targets": {
+        "amd64": {
+          "url": "https://github.com/storytold/figcraft/releases/download/v0.21.0/figcraft-0.21.0-linux-x86_64.deb",
+          "sha256": "76bb02ee1cce4f567167576647b1a2f03fbc29404f4596c18ff30db9db1a24f6",
+          "archive_member": "usr/bin/figcraft",
+          "additional_binaries": {
+            "usr/bin/figcraft-cli": "figcraft-cli"
+          },
+          "binary": "figcraft",
+          "depends": "libc6 (>= 2.35), libgcc-s1, libxkbcommon0, libxkbcommon-x11-0, libwayland-client0, libx11-6, libx11-xcb1, libxcb1, libxcursor1, libxi6, libvulkan1 | libegl1",
+          "official_deb": true
+        },
+        "arm64": {
+          "url": "https://github.com/storytold/figcraft/releases/download/v0.21.0/figcraft-0.21.0-linux-aarch64.deb",
+          "sha256": "6364811d180ab5fb9497188689d752eb4dc4f4f5cedc063157217e3a575ef6c4",
+          "archive_member": "usr/bin/figcraft",
+          "additional_binaries": {
+            "usr/bin/figcraft-cli": "figcraft-cli"
+          },
+          "binary": "figcraft",
+          "depends": "libc6 (>= 2.35), libgcc-s1, libxkbcommon0, libxkbcommon-x11-0, libwayland-client0, libx11-6, libx11-xcb1, libxcb1, libxcursor1, libxi6, libvulkan1 | libegl1",
+          "official_deb": true
+        }
+      },
+      "extra_license_urls": [
+        "https://raw.githubusercontent.com/storytold/figcraft/v0.21.0/LICENSE-APACHE"
+      ],
+      "license_url": "https://raw.githubusercontent.com/storytold/figcraft/v0.21.0/LICENSE-MIT",
+      "upstream_published_at": "2026-12-16T13:18:18Z"
+    },
+    {
+      "name": "filmcraft",
+      "version": "0.21.1",
+      "homepage": "https://github.com/storytold/filmcraft",
+      "description": "Open-source, native video editor: edit video, color and sound.",
+      "license": "MIT OR Apache-2.0",
+      "copyright": "Copyright (c) 2026 ArtCraft Team and the FilmCraft contributors",
+      "targets": {
+        "amd64": {
+          "url": "https://github.com/storytold/filmcraft/releases/download/v0.21.1/filmcraft-0.21.1-linux-x86_64.deb",
+          "sha256": "3644393db48d52ce300378ccbae477dd05d0c939b7503cd63b2c588aba8cba81",
+          "archive_member": "usr/bin/filmcraft",
+          "additional_binaries": {
+            "usr/bin/filmcraft-cli": "filmcraft-cli"
+          },
+          "binary": "filmcraft",
+          "depends": "libc6 (>= 2.35), libgcc-s1, libxkbcommon0, libvulkan1 | libegl1, libasound2 | libasound2t64",
+          "official_deb": true
+        },
+        "arm64": {
+          "url": "https://github.com/storytold/filmcraft/releases/download/v0.21.1/filmcraft-0.21.1-linux-aarch64.deb",
+          "sha256": "1a232d78903eb30074a908ba59f9702d16f12e9a150defb48b533e0fa551f38e",
+          "archive_member": "usr/bin/filmcraft",
+          "additional_binaries": {
+            "usr/bin/filmcraft-cli": "filmcraft-cli"
+          },
+          "binary": "filmcraft",
+          "depends": "libc6 (>= 2.35), libgcc-s1, libxkbcommon0, libvulkan1 | libegl1, libasound2 | libasound2t64",
+          "official_deb": true
+        }
+      },
+      "extra_license_urls": [
+        "https://raw.githubusercontent.com/storytold/filmcraft/v0.21.1/LICENSE-APACHE"
+      ],
+      "license_url": "https://raw.githubusercontent.com/storytold/filmcraft/v0.21.1/LICENSE-MIT",
+      "upstream_published_at": "2026-12-07T05:12:12Z"
+    },
+    {
+      "name": "fontcraft",
+      "version": "0.1.0",
+      "homepage": "https://github.com/storytold/fontcraft",
+      "description": "Font browser and manager",
+      "license": "MIT OR Apache-2.0",
+      "copyright": "Copyright (c) 2026 the FontCraft contributors",
+      "targets": {
+        "amd64": {
+          "url": "https://github.com/storytold/fontcraft/releases/download/v0.1.0/fontcraft-0.1.0-linux-x86_64.deb",
+          "sha256": "18b10fd59728a5ecaad31224693bab53cbcdabdec89971e3d64ae705c4d09104",
+          "archive_member": "usr/bin/fontcraft",
+          "binary": "fontcraft",
+          "depends": "libc6 (>= 2.35), libgcc-s1, libxkbcommon0, libvulkan1 | libegl1",
+          "official_deb": true
+        },
+        "arm64": {
+          "url": "https://github.com/storytold/fontcraft/releases/download/v0.1.0/fontcraft-0.1.0-linux-aarch64.deb",
+          "sha256": "5d288496dd8835b18bba8f5b234caf12810626ce91c1a56699a0021ba8698205",
+          "archive_member": "usr/bin/fontcraft",
+          "binary": "fontcraft",
+          "depends": "libc6 (>= 2.35), libgcc-s1, libxkbcommon0, libvulkan1 | libegl1",
+          "official_deb": true
+        }
+      },
+      "extra_license_urls": [
+        "https://raw.githubusercontent.com/storytold/fontcraft/v0.1.0/LICENSE-APACHE"
+      ],
+      "license_url": "https://raw.githubusercontent.com/storytold/fontcraft/v0.1.0/LICENSE-MIT",
+      "upstream_published_at": "2026-12-17T17:02:21Z"
+    },
+    {
+      "name": "gridcraft",
+      "version": "0.20.0",
+      "homepage": "https://github.com/storytold/gridcraft",
+      "description": "Open-source, native spreadsheet that works the way Excel users expect.",
+      "license": "MIT OR Apache-2.0",
+      "copyright": "Copyright (c) 2026 ArtCraft Team and the GridCraft contributors",
+      "targets": {
+        "amd64": {
+          "url": "https://github.com/storytold/gridcraft/releases/download/v0.20.0/gridcraft-0.20.0-linux-x86_64.deb",
+          "sha256": "d1ef4643993a770c53bb9b884550dd991c79ba7e8f41174750b8769c6c062958",
+          "archive_member": "usr/bin/gridcraft",
+          "additional_binaries": {
+            "usr/bin/gridcraft-cli": "gridcraft-cli"
+          },
+          "binary": "gridcraft",
+          "depends": "libc6 (>= 2.35), libgcc-s1, libxkbcommon0, libvulkan1 | libegl1",
+          "official_deb": true
+        },
+        "arm64": {
+          "url": "https://github.com/storytold/gridcraft/releases/download/v0.20.0/gridcraft-0.20.0-linux-aarch64.deb",
+          "sha256": "691d5fb40d442123ad8a126daa4aa6b71ec75fd9d755d076f37b38e64a4235bd",
+          "archive_member": "usr/bin/gridcraft",
+          "additional_binaries": {
+            "usr/bin/gridcraft-cli": "gridcraft-cli"
+          },
+          "binary": "gridcraft",
+          "depends": "libc6 (>= 2.35), libgcc-s1, libxkbcommon0, libvulkan1 | libegl1",
+          "official_deb": true
+        }
+      },
+      "extra_license_urls": [
+        "https://raw.githubusercontent.com/storytold/gridcraft/v0.20.0/LICENSE-APACHE"
+      ],
+      "license_url": "https://raw.githubusercontent.com/storytold/gridcraft/v0.20.0/LICENSE-MIT",
+      "upstream_published_at": "2026-11-29T04:23:55Z"
+    },
+    {
+      "name": "lightcraft",
+      "version": "0.23.0",
+      "homepage": "https://github.com/storytold/lightcraft",
+      "description": "Photo library manager and RAW image developer",
+      "license": "MIT OR Apache-2.0",
+      "copyright": "Copyright (c) 2026 ArtCraft Team and the LightCraft contributors",
+      "targets": {
+        "amd64": {
+          "url": "https://github.com/storytold/lightcraft/releases/download/v0.23.0/lightcraft-0.23.0-linux-x86_64.deb",
+          "sha256": "575d446fdb6901d8e2adc28fb3f14ccce2f277ce2ce6f70b307b816d3e16f1e7",
+          "archive_member": "usr/bin/lightcraft",
+          "additional_binaries": {
+            "usr/bin/lightcraft-cli": "lightcraft-cli"
+          },
+          "binary": "lightcraft",
+          "depends": "libc6 (>= 2.35), libgcc-s1, libxkbcommon0, libvulkan1 | libegl1",
+          "official_deb": true
+        },
+        "arm64": {
+          "url": "https://github.com/storytold/lightcraft/releases/download/v0.23.0/lightcraft-0.23.0-linux-aarch64.deb",
+          "sha256": "543e329146c0245fef672903a57ffa4b610bc8a80d6e78bc69d7f6b40b465f5f",
+          "archive_member": "usr/bin/lightcraft",
+          "additional_binaries": {
+            "usr/bin/lightcraft-cli": "lightcraft-cli"
+          },
+          "binary": "lightcraft",
+          "depends": "libc6 (>= 2.35), libgcc-s1, libxkbcommon0, libvulkan1 | libegl1",
+          "official_deb": true
+        }
+      },
+      "extra_license_urls": [
+        "https://raw.githubusercontent.com/storytold/lightcraft/v0.23.0/LICENSE-APACHE"
+      ],
+      "license_url": "https://raw.githubusercontent.com/storytold/lightcraft/v0.23.0/LICENSE-MIT",
+      "upstream_published_at": "2026-12-13T22:58:14Z"
+    },
+    {
+      "name": "materialcraft",
+      "version": "0.5.0",
+      "homepage": "https://github.com/storytold/materialcraft",
+      "description": "Node-based procedural material designer",
+      "license": "MIT OR Apache-2.0",
+      "copyright": "Copyright (c) 2026 ArtCraft Team and the MaterialCraft contributors",
+      "targets": {
+        "amd64": {
+          "url": "https://github.com/storytold/materialcraft/releases/download/v0.5.0/materialcraft-0.5.0-linux-x86_64.deb",
+          "sha256": "86ca2e9a3d1e040ed791ee696b4a3a332cb8c5592ad7310156691941a4e53d22",
+          "archive_member": "usr/bin/materialcraft",
+          "additional_binaries": {
+            "usr/bin/materialcraft-cli": "materialcraft-cli"
+          },
+          "binary": "materialcraft",
+          "depends": "libc6 (>= 2.35), libgcc-s1, libxkbcommon0, libxkbcommon-x11-0, libwayland-client0, libx11-6, libx11-xcb1, libxcb1, libxcursor1, libxi6, libvulkan1 | libegl1",
+          "official_deb": true
+        },
+        "arm64": {
+          "url": "https://github.com/storytold/materialcraft/releases/download/v0.5.0/materialcraft-0.5.0-linux-aarch64.deb",
+          "sha256": "bd3490ea356838a6e97f25929b9924d46ae010ab129aa282a2e911aafe4b5d69",
+          "archive_member": "usr/bin/materialcraft",
+          "additional_binaries": {
+            "usr/bin/materialcraft-cli": "materialcraft-cli"
+          },
+          "binary": "materialcraft",
+          "depends": "libc6 (>= 2.35), libgcc-s1, libxkbcommon0, libxkbcommon-x11-0, libwayland-client0, libx11-6, libx11-xcb1, libxcb1, libxcursor1, libxi6, libvulkan1 | libegl1",
+          "official_deb": true
+        }
+      },
+      "extra_license_urls": [
+        "https://raw.githubusercontent.com/storytold/materialcraft/v0.5.0/LICENSE-APACHE"
+      ],
+      "license_url": "https://raw.githubusercontent.com/storytold/materialcraft/v0.5.0/LICENSE-MIT",
+      "upstream_published_at": "2026-12-07T12:12:33Z"
+    },
+    {
+      "name": "pdfcraft",
+      "version": "0.23.2",
+      "homepage": "https://github.com/storytold/pdfcraft",
+      "description": "PDF reader, annotation and form signing tools",
+      "license": "MIT OR Apache-2.0",
+      "copyright": "Copyright (c) 2026 ArtCraft Team and the PdfCraft contributors",
+      "targets": {
+        "amd64": {
+          "url": "https://github.com/storytold/pdfcraft/releases/download/v0.23.2/pdfcraft-0.23.2-linux-x86_64.deb",
+          "sha256": "a3bb94c645d0fa77fc948dacf21199bdd3fd9812f0d506268a97507635e344f8",
+          "archive_member": "usr/bin/pdfcraft",
+          "additional_binaries": {
+            "usr/bin/pdfcraft-cli": "pdfcraft-cli"
+          },
+          "binary": "pdfcraft",
+          "depends": "libc6 (>= 2.35), libgcc-s1, libxkbcommon0, libvulkan1 | libegl1",
+          "official_deb": true
+        },
+        "arm64": {
+          "url": "https://github.com/storytold/pdfcraft/releases/download/v0.23.2/pdfcraft-0.23.2-linux-aarch64.deb",
+          "sha256": "c517611dc792d00a3def4e4947e02758b741494972a1722a4e49d4520d1d66fc",
+          "archive_member": "usr/bin/pdfcraft",
+          "additional_binaries": {
+            "usr/bin/pdfcraft-cli": "pdfcraft-cli"
+          },
+          "binary": "pdfcraft",
+          "depends": "libc6 (>= 2.35), libgcc-s1, libxkbcommon0, libvulkan1 | libegl1",
+          "official_deb": true
+        }
+      },
+      "extra_license_urls": [
+        "https://raw.githubusercontent.com/storytold/pdfcraft/v0.23.2/LICENSE-APACHE"
+      ],
+      "license_url": "https://raw.githubusercontent.com/storytold/pdfcraft/v0.23.2/LICENSE-MIT",
+      "upstream_published_at": "2026-12-02T11:09:44Z"
+    },
+    {
+      "name": "photocraft",
+      "version": "0.24.6",
+      "homepage": "https://github.com/storytold/photocraft",
+      "description": "Open-source, native image editor with familiar, professional tools.",
+      "license": "MIT OR Apache-2.0",
+      "copyright": "Copyright (c) 2026 ArtCraft Team and the PhotoCraft contributors",
+      "targets": {
+        "amd64": {
+          "url": "https://github.com/storytold/photocraft/releases/download/v0.24.6/photocraft-0.24.6-linux-x86_64.deb",
+          "sha256": "56588294050866c4918ef84c8b50f19002ee9f34f5e8e85d787da04f6b72e1c2",
+          "archive_member": "usr/bin/photocraft",
+          "additional_binaries": {
+            "usr/bin/photocraft-cli": "photocraft-cli"
+          },
+          "binary": "photocraft",
+          "depends": "libc6 (>= 2.35), libgcc-s1, libxkbcommon0, libxkbcommon-x11-0, libwayland-client0, libx11-6, libx11-xcb1, libxcb1, libxcursor1, libxi6, libvulkan1 | libegl1",
+          "official_deb": true
+        },
+        "arm64": {
+          "url": "https://github.com/storytold/photocraft/releases/download/v0.24.6/photocraft-0.24.6-linux-aarch64.deb",
+          "sha256": "4a870d51c53feead93eafb32f92f919fcea83ad28442661f7be0c4cf006f5369",
+          "archive_member": "usr/bin/photocraft",
+          "additional_binaries": {
+            "usr/bin/photocraft-cli": "photocraft-cli"
+          },
+          "binary": "photocraft",
+          "depends": "libc6 (>= 2.35), libgcc-s1, libxkbcommon0, libxkbcommon-x11-0, libwayland-client0, libx11-6, libx11-xcb1, libxcb1, libxcursor1, libxi6, libvulkan1 | libegl1",
+          "official_deb": true
+        }
+      },
+      "extra_license_urls": [
+        "https://raw.githubusercontent.com/storytold/photocraft/v0.24.6/LICENSE-APACHE"
+      ],
+      "license_url": "https://raw.githubusercontent.com/storytold/photocraft/v0.24.6/LICENSE-MIT",
+      "upstream_published_at": "2026-12-10T22:33:27Z"
+    },
+    {
+      "name": "soundcraft",
+      "version": "0.21.0",
+      "homepage": "https://github.com/storytold/soundcraft",
+      "description": "Digital audio workstation for recording, editing and mixing",
+      "license": "MIT OR Apache-2.0",
+      "copyright": "Copyright (c) 2026 ArtCraft Team and the SoundCraft contributors",
+      "targets": {
+        "amd64": {
+          "url": "https://github.com/storytold/soundcraft/releases/download/v0.21.0/soundcraft-0.21.0-linux-x86_64.deb",
+          "sha256": "8e568993a46d357abe7f943f8584d239484828f070eb2dbc6ebc2f1d9f6c750e",
+          "archive_member": "usr/bin/soundcraft",
+          "additional_binaries": {
+            "usr/bin/soundcraft-cli": "soundcraft-cli"
+          },
+          "binary": "soundcraft",
+          "depends": "libc6 (>= 2.35), libgcc-s1, libasound2 | libasound2t64, libxkbcommon0, libvulkan1 | libegl1",
+          "official_deb": true
+        },
+        "arm64": {
+          "url": "https://github.com/storytold/soundcraft/releases/download/v0.21.0/soundcraft-0.21.0-linux-aarch64.deb",
+          "sha256": "c411e60dcd4c5a9b0c10b37b82acad53db1cfde20088a41178c3bc675467e893",
+          "archive_member": "usr/bin/soundcraft",
+          "additional_binaries": {
+            "usr/bin/soundcraft-cli": "soundcraft-cli"
+          },
+          "binary": "soundcraft",
+          "depends": "libc6 (>= 2.35), libgcc-s1, libasound2 | libasound2t64, libxkbcommon0, libvulkan1 | libegl1",
+          "official_deb": true
+        }
+      },
+      "extra_license_urls": [
+        "https://raw.githubusercontent.com/storytold/soundcraft/v0.21.0/LICENSE-APACHE"
+      ],
+      "license_url": "https://raw.githubusercontent.com/storytold/soundcraft/v0.21.0/LICENSE-MIT",
+      "upstream_published_at": "2026-11-29T07:39:09Z"
+    },
+    {
+      "name": "texturecraft",
+      "version": "0.7.4",
+      "homepage": "https://github.com/storytold/texturecraft",
+      "description": "3D texture painting tools",
+      "license": "MIT OR Apache-2.0",
+      "copyright": "Copyright (c) 2026 ArtCraft Team and the TextureCraft contributors; Copyright (c) 2026 ArtCraft Team and the PhotoCraft contributors (adapted Linux pen and display probing code)",
+      "targets": {
+        "amd64": {
+          "url": "https://github.com/storytold/texturecraft/releases/download/v0.7.4/texturecraft-0.7.4-linux-x86_64.deb",
+          "sha256": "88fbae93d45e94eb7844858d60e4061cbb8d5c1255bacba45a2237b0fb3a8127",
+          "archive_member": "usr/bin/texturecraft",
+          "additional_binaries": {
+            "usr/bin/texturecraft-cli": "texturecraft-cli"
+          },
+          "binary": "texturecraft",
+          "depends": "libc6 (>= 2.35), libgcc-s1, libxkbcommon0, libxkbcommon-x11-0, libwayland-client0, libx11-6, libx11-xcb1, libxcb1, libxcursor1, libxi6, libvulkan1 | libegl1",
+          "official_deb": true
+        },
+        "arm64": {
+          "url": "https://github.com/storytold/texturecraft/releases/download/v0.7.4/texturecraft-0.7.4-linux-aarch64.deb",
+          "sha256": "8013452af657bc13d8603a981b254e7004965c94bfe3397ce7724df4b94def9a",
+          "archive_member": "usr/bin/texturecraft",
+          "additional_binaries": {
+            "usr/bin/texturecraft-cli": "texturecraft-cli"
+          },
+          "binary": "texturecraft",
+          "depends": "libc6 (>= 2.35), libgcc-s1, libxkbcommon0, libxkbcommon-x11-0, libwayland-client0, libx11-6, libx11-xcb1, libxcb1, libxcursor1, libxi6, libvulkan1 | libegl1",
+          "official_deb": true
+        }
+      },
+      "extra_license_urls": [
+        "https://raw.githubusercontent.com/storytold/texturecraft/v0.7.4/LICENSE-APACHE"
+      ],
+      "license_url": "https://raw.githubusercontent.com/storytold/texturecraft/v0.7.4/LICENSE-MIT",
+      "upstream_published_at": "2026-12-18T00:28:13Z"
+    },
+    {
+      "name": "vectorcraft",
+      "version": "0.26.0",
+      "homepage": "https://github.com/storytold/vectorcraft",
+      "description": "Open-source, native vector illustration app.",
+      "license": "MIT OR Apache-2.0",
+      "copyright": "Copyright (c) 2026 ArtCraft Team and the VectorCraft contributors",
+      "targets": {
+        "amd64": {
+          "url": "https://github.com/storytold/vectorcraft/releases/download/v0.26.0/vectorcraft-0.26.0-linux-x86_64.deb",
+          "sha256": "abcbbea108874d4fc34b8d4523bde3cdced0f2d8215ea50a824e70455da66513",
+          "archive_member": "usr/bin/vectorcraft",
+          "additional_binaries": {
+            "usr/bin/vectorcraft-cli": "vectorcraft-cli"
+          },
+          "binary": "vectorcraft",
+          "depends": "libc6 (>= 2.35), libgcc-s1, libxkbcommon0, libvulkan1 | libegl1",
+          "official_deb": true
+        },
+        "arm64": {
+          "url": "https://github.com/storytold/vectorcraft/releases/download/v0.26.0/vectorcraft-0.26.0-linux-aarch64.deb",
+          "sha256": "18615a3be6f9a4945340ccd2719285d3cf562deb22aac3a00d937a71d88b97d1",
+          "archive_member": "usr/bin/vectorcraft",
+          "additional_binaries": {
+            "usr/bin/vectorcraft-cli": "vectorcraft-cli"
+          },
+          "binary": "vectorcraft",
+          "depends": "libc6 (>= 2.35), libgcc-s1, libxkbcommon0, libvulkan1 | libegl1",
+          "official_deb": true
+        }
+      },
+      "extra_license_urls": [
+        "https://raw.githubusercontent.com/storytold/vectorcraft/v0.26.0/LICENSE-APACHE"
+      ],
+      "license_url": "https://raw.githubusercontent.com/storytold/vectorcraft/v0.26.0/LICENSE-MIT",
+      "upstream_published_at": "2026-12-16T16:51:40Z"
+    },
+    {
+      "name": "wordcraft",
+      "version": "0.21.0",
+      "homepage": "https://github.com/storytold/wordcraft",
+      "description": "Open-source, native word processor that works the way Word users expect.",
+      "license": "MIT OR Apache-2.0",
+      "copyright": "Copyright (c) 2026 ArtCraft Team and the WordCraft contributors",
+      "targets": {
+        "amd64": {
+          "url": "https://github.com/storytold/wordcraft/releases/download/v0.21.0/wordcraft-0.21.0-linux-x86_64.deb",
+          "sha256": "139cc656e75fb1a4c945dece297877d0c24c09138f58e58a0431965ff4b7b356",
+          "archive_member": "usr/bin/wordcraft",
+          "additional_binaries": {
+            "usr/bin/wordcraft-cli": "wordcraft-cli"
+          },
+          "binary": "wordcraft",
+          "depends": "libc6 (>= 2.35), libgcc-s1, libxkbcommon0, libvulkan1 | libegl1",
+          "official_deb": true
+        },
+        "arm64": {
+          "url": "https://github.com/storytold/wordcraft/releases/download/v0.21.0/wordcraft-0.21.0-linux-aarch64.deb",
+          "sha256": "177524477194e1e3fdde9e864fc120e6a65eee06c33d57f67c85374c37db8722",
+          "archive_member": "usr/bin/wordcraft",
+          "additional_binaries": {
+            "usr/bin/wordcraft-cli": "wordcraft-cli"
+          },
+          "binary": "wordcraft",
+          "depends": "libc6 (>= 2.35), libgcc-s1, libxkbcommon0, libvulkan1 | libegl1",
+          "official_deb": true
+        }
+      },
+      "extra_license_urls": [
+        "https://raw.githubusercontent.com/storytold/wordcraft/v0.21.0/LICENSE-APACHE"
+      ],
+      "license_url": "https://raw.githubusercontent.com/storytold/wordcraft/v0.21.0/LICENSE-MIT",
+      "upstream_published_at": "2026-12-09T14:37:43Z"
     }
   ]
 }
