@@ -115,6 +115,11 @@ def check_package(pkg: Package, arch: str, *, manifest: Manifest, pool: Path) ->
         and not line.split()[-1].endswith("/")
     }
     expected_installed = {f"./usr/bin/{binary}" for binary in binaries}
+    if pkg.provides_bunx:
+        links = [line.split()[-3:] for line in listing.stdout.splitlines() if line.startswith("l")]
+        if links != [["./usr/bin/bunx", "->", "bun"]]:
+            raise SmokeError(f"{deb.name} must provide /usr/bin/bunx -> bun")
+        binaries = (*binaries, "bunx")
     if installed != expected_installed:
         raise SmokeError(
             f"{deb.name} installs {sorted(installed)}, expected "

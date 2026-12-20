@@ -298,24 +298,25 @@
     },
     {
       "name": "bun",
-      "version": "1.4.4",
+      "version": "1.5.0",
+      "debian_revision": "-2",
       "homepage": "https://github.com/oven-sh/bun",
       "description": "Fast all-in-one JavaScript runtime and toolkit",
       "license": "MIT AND LGPL-2.1-or-later",
       "copyright": "Copyright Bun contributors",
-      "license_url": "https://raw.githubusercontent.com/oven-sh/bun/bun-v1.4.4/LICENSE.md",
-      "upstream_published_at": "2026-10-22T10:11:32Z",
+      "license_url": "https://raw.githubusercontent.com/oven-sh/bun/bun-v1.5.0/LICENSE.md",
+      "upstream_published_at": "2026-12-18T22:02:22Z",
       "targets": {
         "amd64": {
-          "url": "https://github.com/oven-sh/bun/releases/download/bun-v1.4.4/bun-linux-x64.zip",
-          "sha256": "bf8ccbfb2b0b80159e0f9a6d15c55317add8077534dbc6130a3edb52fccb395c",
+          "url": "https://github.com/oven-sh/bun/releases/download/bun-v1.5.0/bun-linux-x64.zip",
+          "sha256": "a88270d43012c3dd0bf41f1977af753851c383b179c889ae1dba822c43533b8e",
           "archive_member": "bun-linux-x64/bun",
           "binary": "bun",
           "depends": "libc6 (>= 2.17), libgcc-s1"
         },
         "arm64": {
-          "url": "https://github.com/oven-sh/bun/releases/download/bun-v1.4.4/bun-linux-aarch64.zip",
-          "sha256": "baa6bb36f51d6e58561e02bbea825038a9df454f673d6d776e8bbf86f8c7850e",
+          "url": "https://github.com/oven-sh/bun/releases/download/bun-v1.5.0/bun-linux-aarch64.zip",
+          "sha256": "24f0230bcb70747cf48920197a22ba4e057d67636381a3a764b6a77f7062f159",
           "archive_member": "bun-linux-aarch64/bun",
           "binary": "bun",
           "depends": "libc6 (>= 2.17), libgcc-s1"

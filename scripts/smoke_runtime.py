@@ -125,9 +125,12 @@ def _run_probe(
     manifest: Manifest,
 ) -> str:
     target = pkg.targets[arch]
-    if probe.binary not in binaries_for_target(target):
-        raise SmokeError(f"{pkg.name} smoke probe names uninstalled command {probe.binary}")
     binary = prefix / installed_binary_dir(pkg, manifest) / probe.binary
+    if pkg.provides_bunx and probe.binary == "bunx":
+        if not binary.is_symlink() or os.readlink(binary) != "bun":
+            raise SmokeError(f"{binary} must be a relative symlink to bun")
+    elif probe.binary not in binaries_for_target(target):
+        raise SmokeError(f"{pkg.name} smoke probe names uninstalled command {probe.binary}")
     if target.bundle_type:
         _check_bundle_payload(pkg, arch, prefix)
     else:
@@ -156,6 +159,8 @@ def run_package(
         CommandProbe(expected_binary(pkg), arguments_for(pkg.name)),
         *extra_command_probes(pkg.name),
     )
+    if pkg.provides_bunx:
+        probes += (CommandProbe("bunx", ("--help",), "Usage: bunx"),)
     findings = [
         _run_probe(
             pkg, arch, probe, prefix=prefix, scratch=scratch, manifest=manifest

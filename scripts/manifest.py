@@ -123,6 +123,10 @@ class Package:
     replaces: str = ""
     debian_revision: str = ""
 
+    @property
+    def provides_bunx(self) -> bool:
+        return self.name == "bun" and self.debian_revision not in ("", "-1")
+
 
 @dataclass(frozen=True)
 class Manifest:
@@ -352,6 +356,14 @@ def _is_reviewed_legacy_package(
         return False
     if (pkg.debian_revision or manifest_revision) != "-1":
         return False
+    if pkg.name == "bun":
+        if set(pkg.targets) != set(arches_for("bun")) or version_key(pkg.version) > version_key("1.5.0"):
+            return False
+        return all(
+            target.binary == "bun" and target.archive_member == archive_member("bun", pkg.version, arch)
+            and not target.additional_binaries and target.depends == RECIPES["bun"].depends[arch]
+            for arch, target in pkg.targets.items()
+        )
     return _has_legacy_payload(pkg)
 
 

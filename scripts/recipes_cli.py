@@ -168,6 +168,7 @@ def make_cli_recipes(recipe_type: type[Recipe]) -> dict[str, Recipe]:
             binary="bun",
             triples=_BUN,
             depends=_BUN_LIBC,
+            debian_revision="-2",
             max_archive_bytes=128 * 1024 * 1024,
             max_binary_bytes=256 * 1024 * 1024,
         ),

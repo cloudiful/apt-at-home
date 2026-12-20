@@ -10,7 +10,7 @@ from pathlib import Path
 
 from .archive_tree import TreeInventory
 from .common import require_tool
-from .manifest import Manifest, Package, deb_filename, debian_version
+from .manifest import Manifest, Package, debian_version
 from .package_binaries import stage_binaries
 from .package_licenses import copyright_text, license_texts_for
 from .package_tree import install_tree
@@ -129,6 +129,8 @@ def stage_package(
     else:
         assert binary_file is not None
         stage_binaries(bin_dir, binary_name, binary_file, additional)
+        if pkg.provides_bunx:
+            (bin_dir / "bunx").symlink_to("bun")
 
     bodies = license_texts_for(pkg) if license_bodies is None else license_bodies
     finalize_package_stage(
