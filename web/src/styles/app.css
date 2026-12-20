@@ -36,6 +36,8 @@
 .tool-icon[data-category="ai"] { color: light-dark(#5441cd, #b3a5ff); }
 .tool-icon[data-category="media"] { color: light-dark(#b32968, #f9a8d4); }
 .tool-icon[data-category="office"] { color: light-dark(#137043, #86efac); }
+.tool-icon:has(img:only-child) { background: transparent; }
+.tool-icon img { width: 1.75rem; height: 1.75rem; }
 .catalog-table tbody tr:nth-last-child(-n+2) .update-status-tooltip { top: auto; bottom: 100%; }
 @container (max-width: 53rem) {
   .catalog-table .release-date { display: flex; flex-direction: column; }

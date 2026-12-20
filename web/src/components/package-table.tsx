@@ -54,6 +54,20 @@ export function PackageTable({
   return <Catalog packages={packages} copy={copy} now={now} updateStatus={updateStatus} />
 }
 
+function PackageIcon({ tool, enabled }: { tool: Tool; enabled: boolean }) {
+  const [loaded, setLoaded] = useState(false)
+  return (
+    <span className="tool-icon" data-category={tool.category} aria-hidden="true">
+      {!loaded && <tool.icon size={18} />}
+      {enabled && tool.iconUrl && (
+        <img src={tool.iconUrl} alt="" width={28} height={28} loading="lazy" decoding="async"
+          referrerPolicy="no-referrer" className={loaded ? 'object-contain' : 'absolute invisible'}
+          onLoad={() => setLoaded(true)} onError={() => setLoaded(false)} />
+      )}
+    </span>
+  )
+}
+
 function Catalog({ packages, copy, now, updateStatus }: {
   packages: readonly PackageSummary[]; copy: HomepageCopy; now: string; updateStatus?: UpdateStatus | null
 }) {
@@ -69,7 +83,7 @@ function Catalog({ packages, copy, now, updateStatus }: {
             .toLowerCase().includes(term.trim().toLowerCase()),
         cell: ({ row: { original: tool } }) => (
         <div className="tool-name">
-          <span className="tool-icon" data-category={tool.category}><tool.icon size={18} aria-hidden /></span>
+          <PackageIcon key={tool.name} tool={tool} enabled={interactive} />
           <code>{tool.name}</code>
         </div>
       ) },
