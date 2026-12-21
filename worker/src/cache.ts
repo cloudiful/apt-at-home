@@ -40,11 +40,11 @@ export async function cacheLookup(key: string): Promise<Response | null> {
  * Stores a full, unpartial body for later reuse. Partial responses are never
  * stored, and the store request carries no headers from the client.
  */
-export async function cacheStore(key: string, response: Response): Promise<void> {
+export async function cacheStore(key: string, response: Response, policy = INTERNAL_CACHE_CONTROL): Promise<void> {
   const cache = defaultCache();
   if (cache === undefined) return;
   const headers = new Headers(response.headers);
-  headers.set('Cache-Control', INTERNAL_CACHE_CONTROL);
+  headers.set('Cache-Control', policy);
   const stored = new Response(response.body, { status: 200, headers });
   try {
     await cache.put(new Request(cacheUrlFor(key)), stored);

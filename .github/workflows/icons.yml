@@ -1,0 +1,44 @@
+name: Sync package icons
+
+on:
+  schedule:
+    - cron: '43 2 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - packaging/icons.json
+      - scripts/icons.py
+      - .github/workflows/icons.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apt-icon-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: prod
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v10.4.2
+      - name: Prepare PNG icons
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends librsvg2-bin
+          uv run --group icons python -m scripts.icons prepare "$RUNNER_TEMP/icons"
+      - name: Sync changed icons to R2
+        env:
+          APT_S3_BUCKET: ${{ secrets.APT_S3_BUCKET }}
+          APT_S3_ENDPOINT: ${{ secrets.APT_S3_ENDPOINT }}
+          APT_S3_REGION: ${{ secrets.APT_S3_REGION }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.APT_S3_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.APT_S3_SECRET_ACCESS_KEY }}
+        run: uv run --no-sync python -m scripts.icons upload "$RUNNER_TEMP/icons"

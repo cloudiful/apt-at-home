@@ -56,7 +56,7 @@ const CONTENT_SECURITY_POLICY = [
   // source needs the inline allowance next to the stylesheet this origin
   // serves.
   "style-src 'self' 'unsafe-inline'",
-  'img-src data: https://img.shields.io https://raw.githubusercontent.com https://forgejo.org/favicon.svg https://gitlab.com/favicon.ico',
+  "img-src 'self' data: https://img.shields.io",
   "base-uri 'none'",
   "frame-ancestors 'none'",
 ].join('; ');

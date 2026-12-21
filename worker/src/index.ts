@@ -16,6 +16,7 @@
 import { challengeHeaders, isAuthorized, parseCredentialConfig, resolveAuthMode } from './auth.js';
 import { cacheLookup, cacheStore, isCacheableBody, shouldBypassCache, toClientResponse } from './cache.js';
 import { handleRoot } from './homepage.js';
+import { serveIcon } from './icons.js';
 import { serveObject } from './objects.js';
 import {
   classifyPath,
@@ -64,6 +65,7 @@ async function handleRequest(
   if (asset !== null) return asset;
 
   const path = new URL(request.url).pathname;
+  if (path.startsWith('/icons/')) return serveIcon(path, request, env, ctx);
   const classified = path === '/' ? 'home' : classifyPath(path);
   const artifactMethod = request.method === 'GET' || request.method === 'HEAD';
   if (artifactMethod && classified !== null) {

@@ -10,6 +10,9 @@ dependencies = [
 
 [dependency-groups]
 dev = []
+icons = [
+    "pillow>=13.0.0",
+]
 
 [tool.uv]
 package = false
