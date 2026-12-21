@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { PublicStatsCopy } from '@/lib/locales'
+import type { FairUseCopy, PublicStatsCopy } from '@/lib/locales'
 import type { Locale, PublicStats } from '@/lib/types'
 
 /**
@@ -12,10 +12,12 @@ import type { Locale, PublicStats } from '@/lib/types'
 export function PublicStats({
   stats,
   copy,
+  limits,
   locale,
 }: {
   stats: PublicStats
   copy: PublicStatsCopy
+  limits: FairUseCopy['limits']
   locale: Locale
 }) {
   const [index, setIndex] = useState(29)
@@ -24,6 +26,9 @@ export function PublicStats({
   const peak = Math.max(1, ...(daily ?? []).map(day => day.count))
   const { architectures } = stats
   const classified = architectures.amd64 + architectures.arm64 > 0
+  const rules = Object.keys(stats.limited) as (keyof PublicStats['limited'])[]
+  const limited = rules.reduce((sum, rule) => sum + stats.limited[rule], 0)
+  const limitLabel = <>{copy.limited} <span className="text-foreground tabular-nums">{formatCount(locale, limited)}</span></>
   return (
     <footer className="public-stats">
       <h2 className="public-stats-heading">{copy.heading}</h2>
@@ -37,6 +42,19 @@ export function PublicStats({
           <dd>{formatCount(locale, stats.downloads)}</dd>
         </div>
       </dl>
+      {limited === 0 ? <span>{limitLabel}</span> : (
+        <details>
+          <summary className="cursor-pointer rounded-sm hover:text-foreground">{limitLabel}</summary>
+          <dl className="mt-2 space-y-1">
+            {rules.map(rule => (
+              <div key={rule} className="flex justify-between gap-4">
+                <dt>{limits[rule]}</dt>
+                <dd className="text-foreground tabular-nums">{formatCount(locale, stats.limited[rule])}</dd>
+              </div>
+            ))}
+          </dl>
+        </details>
+      )}
       {stats.downloads > 0 && (daily || classified) && (
         <div className={`grid w-full gap-6 py-3 sm:grid-cols-2 ${daily && classified ? 'lg:grid-cols-[2fr_1fr_1fr]' : ''}`}>
           {daily && selected && (

@@ -23,7 +23,7 @@ import {
   resolveDirectPath,
   resolveReleasePath,
 } from './paths.js';
-import { isRateLimited } from './rate-limit.js';
+import { exceededRule } from './rate-limit.js';
 import {
   cacheControlFor,
   methodNotAllowed,
@@ -32,7 +32,7 @@ import {
   tooManyRequests,
   unauthorized,
 } from './responses.js';
-import { recordRequest } from './telemetry.js';
+import { recordLimit, recordRequest } from './telemetry.js';
 import { POINTER_KEY } from './types.js';
 import type { ClassifiedPath } from './paths.js';
 import type { Env, ResolvedObject } from './types.js';
@@ -63,18 +63,17 @@ async function handleRequest(
   const asset = await serveAsset(request, env);
   if (asset !== null) return asset;
 
-  const root = await handleRoot(request, env);
-  if (root !== null) return root;
-
-  const classified = classifyPath(new URL(request.url).pathname);
+  const path = new URL(request.url).pathname;
+  const classified = path === '/' ? 'home' : classifyPath(path);
   const artifactMethod = request.method === 'GET' || request.method === 'HEAD';
-  if (
-    artifactMethod &&
-    classified !== null &&
-    (await isRateLimited(env, request, classified))
-  ) {
-    return tooManyRequests(request.method);
+  if (artifactMethod && classified !== null) {
+    const rule = await exceededRule(env, request, classified);
+    if (rule !== null) {
+      recordLimit(env, rule);
+      return tooManyRequests(request.method);
+    }
   }
+  if (classified === 'home') return (await handleRoot(request, env)) ?? notFound();
 
   const authMode = resolveAuthMode(env.AUTH_REQUIRED);
   if (!authMode.ok) return serviceUnavailable();

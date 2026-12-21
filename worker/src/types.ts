@@ -20,6 +20,7 @@ export interface Env {
    * environments can omit them; a missing or failing binding skips only its
    * own check and never fails the request.
    */
+  readonly HOME_LIMITER?: RateLimit;
   readonly INDEX_LIMITER?: RateLimit;
   readonly DOWNLOAD_LIMITER?: RateLimit;
   readonly PACKAGE_LIMITER?: RateLimit;

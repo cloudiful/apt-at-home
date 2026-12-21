@@ -16,6 +16,7 @@
  * query that counted zero requests, and the two are never confused.
  */
 import { classifyPath } from './paths.js';
+import type { LimitRule } from './rate-limit.js';
 import type { Env } from './types.js';
 import type { PublicStats } from '../../web/src/lib/types';
 
@@ -34,7 +35,7 @@ export const DATASET_NAME = 'apt_at_home_events';
  * the totals it returns are the weighted ones and must not be scaled again.
  */
 export const PUBLIC_STATS_SQL =
-  "SELECT blob1 AS kind, blob2 AS pkg, blob3 AS arch, SUM(double1) AS total FROM events.analyticsEngine.apt_at_home_events WHERE timestamp >= TODAY() - INTERVAL '29' DAY AND blob1 IN ('visit','download') GROUP BY blob1, blob2, blob3 LIMIT 1000";
+  "SELECT blob1 AS kind, blob2 AS pkg, blob3 AS arch, SUM(double1) AS total FROM events.analyticsEngine.apt_at_home_events WHERE timestamp >= TODAY() - INTERVAL '29' DAY AND blob1 IN ('visit','download','limited') GROUP BY blob1, blob2, blob3 LIMIT 1000";
 
 const DAILY_SQL = "SELECT intDiv(toUnixTimestamp(timestamp), 86400) AS bucket, SUM(double1) AS total FROM events.analyticsEngine.apt_at_home_events WHERE timestamp >= TODAY() - INTERVAL '29' DAY AND blob1 = 'download' GROUP BY bucket LIMIT 31";
 
@@ -122,14 +123,18 @@ export function recordRequest(env: Env, request: Request, response: Response): v
   const kind = classifyRequest(request, response);
   if (kind === null) return;
 
-  const dataset = env.ANALYTICS;
-  if (dataset === undefined || typeof dataset.writeDataPoint !== 'function') return;
+  const file = kind === 'download' ? classifyPath(new URL(request.url).pathname)?.key : undefined;
+  const match = file?.match(/^pool\/([a-z0-9][a-z0-9+.-]{0,62})_[^_]+_(amd64|arm64)\.deb$/);
+  writeEvent(env, kind, match ? [match[1]!, match[2]!] : []);
+}
 
+export function recordLimit(env: Env, rule: LimitRule): void {
+  writeEvent(env, 'limited', [rule]);
+}
+
+function writeEvent(env: Env, kind: AnalyticsKind | 'limited', dimensions: string[]): void {
   try {
-    const file = kind === 'download' ? classifyPath(new URL(request.url).pathname)?.key : undefined;
-    const match = file?.match(/^pool\/([a-z0-9][a-z0-9+.-]{0,62})_[^_]+_(amd64|arm64)\.deb$/);
-    const blobs = match ? [kind, match[1]!, match[2]!] : [kind];
-    dataset.writeDataPoint({ blobs, doubles: [1], indexes: [kind] });
+    env.ANALYTICS?.writeDataPoint({ blobs: [kind, ...dimensions], doubles: [1], indexes: [kind] });
   } catch {
     // A counter that cannot be written must not change the response.
   }
@@ -248,13 +253,14 @@ function parseStats(result: { readonly data?: unknown }): PublicStats | null {
   if (!Array.isArray(rows) || rows.length >= 1000) return null;
   const packages = new Map<string, number>();
   const architectures = { amd64: 0, arm64: 0, unknown: 0 };
+  const limited = { home: 0, index: 0, downloads: 0, perFile: 0 };
   const seen = new Set<string>();
   let visits = 0;
   let downloads = 0;
   for (const row of rows) {
     if (typeof row !== 'object' || row === null || Array.isArray(row)) return null;
     const record = row as { kind?: unknown; total?: unknown; pkg?: unknown; arch?: unknown };
-    if (record.kind !== 'visit' && record.kind !== 'download') return null;
+    if (record.kind !== 'visit' && record.kind !== 'download' && record.kind !== 'limited') return null;
     if (typeof record.total !== 'number' || !Number.isFinite(record.total)) return null;
     if (record.total < 0) return null;
     const total = Math.round(record.total);
@@ -265,7 +271,10 @@ function parseStats(result: { readonly data?: unknown }): PublicStats | null {
     const key = JSON.stringify([record.kind, name, arch]);
     if (seen.has(key)) return null;
     seen.add(key);
-    if (record.kind === 'visit') {
+    if (record.kind === 'limited') {
+      if (arch || (name !== 'home' && name !== 'index' && name !== 'downloads' && name !== 'perFile')) return null;
+      limited[name] = total;
+    } else if (record.kind === 'visit') {
       visits += total;
     } else {
       downloads += total;
@@ -281,7 +290,7 @@ function parseStats(result: { readonly data?: unknown }): PublicStats | null {
   if (!Number.isSafeInteger(downloads) || !Number.isSafeInteger(visits)) return null;
   const top = [...packages].sort(([a, x], [b, y]) => y - x || a.localeCompare(b))
     .slice(0, 5).map(([name, count]) => ({ name, count }));
-  return { days: 30, visits, downloads, top, architectures };
+  return { days: 30, visits, downloads, top, architectures, limited };
 }
 
 function parseDaily(result: { readonly data?: unknown }): PublicStats['daily'] {

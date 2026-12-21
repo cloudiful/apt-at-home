@@ -43,7 +43,7 @@ export function App({ locale, origin, packages, now, stats, updateStatus, access
             <FairUse copy={copy} />
           </main>
         </div>
-        {stats ? <PublicStats stats={stats} copy={copy.publicStats} locale={locale} /> : null}
+        {stats ? <PublicStats stats={stats} copy={copy.publicStats} limits={copy.fairUse.limits} locale={locale} /> : null}
       </div>
     </ThemeProvider>
   )

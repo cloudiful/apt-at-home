@@ -62,6 +62,7 @@ export interface FairUseCopy {
   readonly heading: string
   readonly summary: string
   readonly limits: {
+    readonly home: string
     readonly index: string
     readonly downloads: string
     readonly perFile: string
@@ -115,6 +116,7 @@ export interface InstallStepsCopy {
 
 /** Prose for the anonymous public request counters. */
 export interface PublicStatsCopy {
+  readonly limited: string
   readonly heading: string
   readonly visits: string
   readonly downloads: string
@@ -154,8 +156,9 @@ export interface HomepageCopy {
  * rate-limit bindings.
  */
 export const REQUEST_LIMITS = {
+  home: 120,
   index: 120,
-  downloads: 30,
+  downloads: 60,
   perFile: 6,
 } as const
 
@@ -242,6 +245,7 @@ const en: HomepageCopy = {
     summary:
       'Requests are budgeted per shared public IP per minute, so a shared network, office, or proxy draws on the same budget.',
     limits: {
+      home: 'Homepage requests',
       index: 'Index and metadata requests',
       downloads: 'All package file requests',
       perFile: 'One exact package file',
@@ -251,6 +255,7 @@ const en: HomepageCopy = {
   },
   publicStats: {
     heading: 'Last 30 days',
+    limited: 'Rate limited (429)',
     visits: 'Visits',
     downloads: 'Download requests',
     trend: 'Daily downloads · UTC',
@@ -344,6 +349,7 @@ const zh: HomepageCopy = {
     summary:
       '请求按共享公网 IP 每分钟计量，共享网络、办公室或代理使用同一配额。',
     limits: {
+      home: '首页请求',
       index: '索引与元数据请求',
       downloads: '所有软件包文件请求',
       perFile: '同一个软件包文件',
@@ -353,6 +359,7 @@ const zh: HomepageCopy = {
   },
   publicStats: {
     heading: '最近 30 天',
+    limited: '限流次数（429）',
     visits: '访问次数',
     downloads: '下载请求数',
     trend: '每日下载 · UTC',

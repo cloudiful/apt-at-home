@@ -9,6 +9,9 @@
  */
 import type { ClassifiedPath } from './paths.js';
 import type { Env } from './types.js';
+import type { PublicStats } from '../../web/src/lib/types';
+
+export type LimitRule = keyof PublicStats['limited'];
 
 /** Header Cloudflare sets from the connection, never a client proxy chain. */
 const CLIENT_IP_HEADER = 'cf-connecting-ip';
@@ -52,23 +55,26 @@ async function hasBudget(limiter: RateLimit | undefined, key: string): Promise<b
  * its per-file bucket, while a per-file denial still counts against the
  * aggregate.
  */
-export async function isRateLimited(
+export async function exceededRule(
   env: Env,
   request: Request,
-  classified: ClassifiedPath,
-): Promise<boolean> {
+  classified: ClassifiedPath | 'home',
+): Promise<LimitRule | null> {
   const identity = clientIdentity(request);
-  if (identity === null) return false;
+  if (identity === null) return null;
+  if (classified === 'home') {
+    return await hasBudget(env.HOME_LIMITER, counterKey('home', [identity])) ? null : 'home';
+  }
 
   if (classified.key.startsWith('pool/')) {
     if (!(await hasBudget(env.DOWNLOAD_LIMITER, counterKey('download', [identity])))) {
-      return true;
+      return 'downloads';
     }
-    return !(await hasBudget(
+    return await hasBudget(
       env.PACKAGE_LIMITER,
       counterKey('package', [identity, classified.key]),
-    ));
+    ) ? null : 'perFile';
   }
 
-  return !(await hasBudget(env.INDEX_LIMITER, counterKey('metadata', [identity])));
+  return await hasBudget(env.INDEX_LIMITER, counterKey('metadata', [identity])) ? null : 'index';
 }

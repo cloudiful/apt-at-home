@@ -29,6 +29,7 @@ export interface PackageSummary {
  * download is one served package request, so both are approximate by nature.
  */
 export interface PublicStats {
+  readonly limited: Readonly<Record<'home' | 'index' | 'downloads' | 'perFile', number>>
   /** Length of the rolling window the counters cover. */
   readonly days: 30
   /** Homepage requests that answered with the page. */

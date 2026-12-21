@@ -11,6 +11,7 @@ import type { HomepageCopy } from '@/lib/locales'
  */
 export function FairUse({ copy }: { copy: HomepageCopy }) {
   const rows = [
+    { label: copy.fairUse.limits.home, value: `${REQUEST_LIMITS.home} ${copy.fairUse.unit}` },
     { label: copy.fairUse.limits.index, value: `${REQUEST_LIMITS.index} ${copy.fairUse.unit}` },
     { label: copy.fairUse.limits.downloads, value: `${REQUEST_LIMITS.downloads} ${copy.fairUse.unit}` },
     { label: copy.fairUse.limits.perFile, value: `${REQUEST_LIMITS.perFile} ${copy.fairUse.unit}` },
