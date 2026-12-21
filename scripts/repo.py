@@ -10,11 +10,12 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from .fingerprint import expected_fingerprint_from_env
-from .manifest import default_manifest_path, parse_manifest
+from .manifest import parse_manifest
 from .publish import publish_tree
 from .publish_guard import guard_publish
 from .release_build import build_release
-from .release_manifest import MANIFEST_NAME, load_manifest_data, validated_document
+from .release_manifest import MANIFEST_NAME, load_manifest_data
+from .release_notes import emit_release
 from .storage import s3_source
 from .verify import verify_tree
 
@@ -108,7 +109,7 @@ def cmd_publish(args: argparse.Namespace) -> int:
         candidate = parse_manifest(
             load_manifest_data(output / "releases" / release_id / MANIFEST_NAME)
         )
-        guard_publish(
+        baseline = guard_publish(
             candidate=candidate,
             source=s3_source(bucket, endpoint=args.endpoint or None),
             fingerprint=expected,
@@ -125,11 +126,13 @@ def cmd_publish(args: argparse.Namespace) -> int:
             endpoint=args.endpoint or None,
             allow_key_rotation=bool(args.allow_key_rotation),
             expected_fingerprint=expected,
+            baseline=baseline.release_id if baseline else None,
         )
     except Exception as exc:
         print(f"publish failed: {exc}", file=sys.stderr)
         return 1
     print(f"published release {release_id} ({len(uploaded)} objects, pointer last)")
+    emit_release(release_id, baseline.manifest if baseline else None, candidate)
     return 0
 
 

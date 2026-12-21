@@ -13,6 +13,7 @@ from pathlib import Path
 
 from .common import require_tool, run
 from .metadata import ARCHES, COMPONENT, SUITE, write_gzip_deterministic
+from .package_index import Stanza, parse_stanzas
 
 
 def _write_conf(conf_dir: Path) -> Path:
@@ -101,7 +102,9 @@ def _export(debs: list[Path], *, arches: tuple[str, ...], pool_dir: Path) -> dic
     return out
 
 
-def generate_packages(pool_dir: Path, dists_arch_dir: Path, debs: list[Path]) -> tuple[Path, Path]:
+def generate_packages(
+    pool_dir: Path, dists_arch_dir: Path, debs: list[Path], reused: dict[str, Stanza] | None = None,
+) -> tuple[Path, Path]:
     """Write `Packages`/`Packages.gz` for one architecture via reprepro.
 
     Takes the pool directory and the per-architecture dists directory, and
@@ -110,7 +113,11 @@ def generate_packages(pool_dir: Path, dists_arch_dir: Path, debs: list[Path]) ->
     arch = dists_arch_dir.name.removeprefix("binary-")
     if arch not in ARCHES:
         raise ValueError(f"unexpected Packages output directory: {dists_arch_dir.name}")
-    text = _export(debs, arches=(arch,), pool_dir=pool_dir)[arch]
+    retained = [s for s in (reused or {}).values() if s.fields["Architecture"] == arch]
+    text = _export(debs, arches=(arch,), pool_dir=pool_dir)[arch] if debs or not retained else ""
+    if retained:
+        combined = sorted([*retained, *parse_stanzas(text)], key=lambda s: s.fields["Package"])
+        text = "\n\n".join(s.raw for s in combined) + "\n"
     dists_arch_dir.mkdir(parents=True, exist_ok=True)
     packages_path = dists_arch_dir / "Packages"
     packages_path.write_text(text, encoding="utf-8")

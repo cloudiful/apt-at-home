@@ -147,7 +147,7 @@ def guard_publish(
     source: Source,
     fingerprint: str,
     allow_key_rotation: bool = False,
-) -> str:
+) -> TrustedRelease | None:
     """Check the candidate against the published baseline; returns what was checked.
 
     Raises `ValueError` on a downgrade and `BaselineUnavailable` when the remote
@@ -161,7 +161,7 @@ def guard_publish(
     try:
         release = restore_metadata(source, fingerprint=fingerprint)
     except NoCurrentRelease:
-        return "no published release; nothing to downgrade"
+        return None
     baseline = published_versions(release)
     check_not_older(candidate, baseline)
-    return f"published release {release.release_id}"
+    return release

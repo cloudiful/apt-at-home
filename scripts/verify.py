@@ -10,7 +10,7 @@ from .common import sha256_file, sha512_file
 from .fingerprint import check_key_matches_pin
 from .manifest import expected_debs, expected_debs_for_arch
 from .metadata import ARCHES, COMPONENT, SUITE
-from .package_index import check_arch_packages
+from .package_index import Stanza, check_arch_packages
 from .release_hashes import parse_release_hashes
 from .release_manifest import MANIFEST_NAME, check_binding, validated_document
 from .sign import IsolatedHomedir, import_key, verify_clearsign, verify_detached
@@ -21,6 +21,7 @@ def verify_tree(
     *,
     key_file: Path | None = None,
     expected_fingerprint: str | None = None,
+    reused: dict[str, Stanza] | None = None,
 ) -> list[str]:
     """Verify the current release tree; returns human-readable findings."""
     findings: list[str] = []
@@ -91,6 +92,10 @@ def verify_tree(
     # a missing nor an extra .deb can ride along in a release.
     expected_pool = expected_debs(bound)
     pool_files = {p.name for p in (output_root / "pool").glob("*.deb")}
+    if reused:
+        if pool_files.intersection(reused):
+            raise ValueError("a reused package also exists in the local pool")
+        pool_files.update(reused)
     if pool_files != expected_pool:
         missing = sorted(expected_pool - pool_files)
         extra = sorted(pool_files - expected_pool)
@@ -112,6 +117,7 @@ def verify_tree(
             arch=arch,
             output_root=output_root,
             expected_filenames=expected_debs_for_arch(bound, arch),
+            reused=reused,
         )
         findings.append(f"Packages for {arch} lists all {count} pool packages")
 

@@ -44,6 +44,7 @@ class TrustedRelease:
     packages: dict[str, str]
     manifest_data: dict[str, object]
     manifest: Manifest
+    indices: set[str]
 
 
 def clearsigned_payload(inrelease: bytes) -> bytes:
@@ -98,7 +99,7 @@ def verify_release_signatures(
         raise ValueError("InRelease payload does not match the detached-signed Release")
 
 
-def read_release_id(source: Source) -> str:
+def read_history(source: Source) -> list[str]:
     """Read and validate the current pointer; only a missing object bootstraps."""
     try:
         raw = source.get("current.json", max_bytes=MAX_MANIFEST_BYTES)
@@ -109,9 +110,21 @@ def read_release_id(source: Source) -> str:
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise BaselineUnavailable(f"current.json is not valid JSON: {exc}") from exc
     release_id = pointer.get("release") if isinstance(pointer, dict) else None
-    if not isinstance(release_id, str) or not RELEASE_ID.match(release_id):
+    if not isinstance(release_id, str) or not RELEASE_ID.fullmatch(release_id):
         raise BaselineUnavailable(f"current.json does not select a valid release: {release_id!r}")
-    return release_id
+    previous = pointer.get("previous", [])
+    if not isinstance(previous, list) or len(previous) > 2 or any(
+        not isinstance(item, str) or not RELEASE_ID.fullmatch(item) for item in previous
+    ):
+        raise BaselineUnavailable("invalid release history")
+    history = [release_id, *previous]
+    if len(set(history)) != len(history):
+        raise BaselineUnavailable("duplicate release in history")
+    return history
+
+
+def read_release_id(source: Source) -> str:
+    return read_history(source)[0]
 
 
 def _metadata(source: Source, key: str) -> bytes:
@@ -121,24 +134,27 @@ def _metadata(source: Source, key: str) -> bytes:
         raise BaselineUnavailable(f"published release is missing {key}") from None
 
 
-def _verify_signed_index(release_text: str, arch: str, payload: bytes) -> None:
+def _verify_signed_index(hashes: dict[str, tuple[str, int]], arch: str, payload: bytes) -> set[str]:
     """Require one architecture's Packages to be exactly the bytes Release signed."""
-    hashes = parse_release_hashes(release_text)
     rel = f"{COMPONENT}/binary-{arch}/Packages"
-    entry = hashes["SHA256"].get(rel)
+    entry = hashes.get(rel)
     if entry is None:
         raise ValueError(f"Release SHA256 section omits {rel}")
     digest, size = entry
     if len(payload) != size or sha256_bytes(payload) != digest:
         raise ValueError(f"Packages for {arch} does not match the signed SHA256")
     gz_rel = f"{COMPONENT}/binary-{arch}/Packages.gz"
-    if gz_rel not in hashes["SHA256"] and gz_rel not in hashes["SHA512"]:
-        raise ValueError(f"Release omits the compressed index for {arch}")
+    if gz_rel not in hashes or not re.fullmatch(r"[0-9a-f]{64}", hashes[gz_rel][0]):
+        raise ValueError(f"Release omits the compressed index SHA256 for {arch}")
+    return {f"indices/{arch}/SHA256/{hashes[path][0]}" for path in (rel, gz_rel)}
 
 
-def restore_metadata(source: Source, *, fingerprint: str) -> TrustedRelease:
+def restore_metadata(source: Source, *, fingerprint: str, release_id: str | None = None) -> TrustedRelease:
     """Establish the trust chain for the published release without fetching packages."""
-    release_id = read_release_id(source)
+    if release_id is None:
+        release_id = read_release_id(source)
+    if not RELEASE_ID.fullmatch(release_id):
+        raise ValueError("invalid release id")
     dists = f"releases/{release_id}/dists/{SUITE}"
     key_bytes = _metadata(source, "key.asc")
     release = _metadata(source, f"{dists}/Release")
@@ -179,10 +195,12 @@ def restore_metadata(source: Source, *, fingerprint: str) -> TrustedRelease:
     manifest = parse_baseline_manifest(parsed)
 
     packages: dict[str, str] = {}
+    hashes = parse_release_hashes(release_text)["SHA256"]
+    indices = set()
     for arch in ARCHES:
         key = f"{dists}/{COMPONENT}/binary-{arch}/Packages"
         payload = _metadata(source, key)
-        _verify_signed_index(release_text, arch, payload)
+        indices.update(_verify_signed_index(hashes, arch, payload))
         try:
             packages[arch] = payload.decode("utf-8")
         except UnicodeDecodeError as exc:
@@ -190,5 +208,5 @@ def restore_metadata(source: Source, *, fingerprint: str) -> TrustedRelease:
 
     return TrustedRelease(
         release_id=release_id, key_bytes=key_bytes, packages=packages,
-        manifest_data=parsed, manifest=manifest,
+        manifest_data=parsed, manifest=manifest, indices=indices,
     )

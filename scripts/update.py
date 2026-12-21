@@ -30,6 +30,7 @@ from .catalog import RECIPES
 from .fingerprint import expected_fingerprint_from_env
 from .manifest import default_manifest_path
 from .release_manifest import validated_document
+from .release_notes import emit_release
 from .release_verify import (
     BaselineUnavailable,
     NoCurrentRelease,
@@ -308,7 +309,6 @@ def main(argv: list[str] | None = None) -> int:
         result = apply_update(
             plan=plan,
             release=baseline,
-            source=source,
             output_root=output,
             cache_dir=output.parent / "cache" / "upstream",
             release_id=release_id,
@@ -325,7 +325,9 @@ def main(argv: list[str] | None = None) -> int:
     outcome.published = True
     outcome.confirmed_release_id = result.release_id
     print(f"published release {result.release_id} ({len(result.uploaded)} objects, pointer last)")
-    return finish(0)
+    status = finish(0)
+    emit_release(result.release_id, baseline.manifest if baseline else None, plan.manifest, plan.deferred)
+    return status
 
 
 if __name__ == "__main__":

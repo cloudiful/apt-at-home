@@ -18,6 +18,7 @@ from typing import Iterator
 from .build import build_all
 from .manifest import default_manifest_path, load_manifest, parse_manifest
 from .metadata import ARCHES, COMPONENT, SUITE, generate_release, write_indices
+from .package_index import Stanza
 from .release_manifest import (
     MANIFEST_NAME,
     load_manifest_data,
@@ -52,6 +53,7 @@ def build_release(
     packages: Sequence[str] | None = None,
     signing_key_file: Path | None = None,
     key_id: str | None = None,
+    reused: dict[str, Stanza] | None = None,
 ) -> list[Path]:
     """Build one release tree; returns the pool .deb paths in sorted order.
 
@@ -75,7 +77,7 @@ def build_release(
     for arch in ARCHES:
         arch_debs = sorted(pool_dir.glob(f"*_{arch}.deb"))
         arch_dir = dists / f"binary-{arch}"
-        generated, generated_gz = generate_packages(pool_dir, arch_dir, arch_debs)
+        generated, generated_gz = generate_packages(pool_dir, arch_dir, arch_debs, reused)
         packages_files[arch] = [generated, generated_gz]
         release_inputs.append((generated, f"{COMPONENT}/binary-{arch}/Packages"))
         release_inputs.append((generated_gz, f"{COMPONENT}/binary-{arch}/Packages.gz"))

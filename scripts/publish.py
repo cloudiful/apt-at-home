@@ -2,12 +2,18 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
+import re
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 from .common import sha256_file
 from .fingerprint import check_key_matches_pin, normalize_fingerprint
+from .package_index import Stanza
+from .release_verify import NoCurrentRelease, read_history
+from .storage import S3Source, build_s3_client, inventory
 from .verify import verify_tree
 
 
@@ -36,32 +42,41 @@ def collect_plan(output_root: Path, release_id: str) -> PublishPlan:
     )
 
 
-def _s3_client(endpoint: str | None = None):  # type: ignore[no-untyped-def]
-    import os
-
-    import boto3
-
-    kwargs: dict[str, object] = {}
-    if endpoint or os.environ.get("APT_S3_ENDPOINT"):
-        kwargs["endpoint_url"] = endpoint or os.environ["APT_S3_ENDPOINT"]
-    region = os.environ.get("APT_S3_REGION") or os.environ.get("AWS_DEFAULT_REGION")
-    if region:
-        kwargs["region_name"] = region
-    return boto3.client("s3", **kwargs)
-
-
 def _remote_sha256(client, bucket: str, key: str) -> str | None:  # type: ignore[no-untyped-def]
     try:
         response = client.get_object(Bucket=bucket, Key=key)
-        body = response["Body"].read()
     except Exception as exc:
         message = str(exc).lower()
         if "404" in message or "not found" in message or "nosuchkey" in message:
             return None
         raise
-    import hashlib
+    digest = hashlib.sha256()
+    while chunk := response["Body"].read(1024 * 1024):
+        digest.update(chunk)
+    return digest.hexdigest()
 
-    return hashlib.sha256(body).hexdigest()
+
+def verify_remote_pool(
+    client: Any, bucket: str, entries: dict[str, Stanza], objects: dict[str, dict[str, Any]],
+    *, audit: bool = False,
+) -> None:
+    for name, stanza in entries.items():
+        key = f"pool/{name}"
+        item = objects.get(key)
+        if not item or item["Size"] != int(stanza.fields["Size"]):
+            raise ValueError(f"missing or wrong size: {key}")
+        etag = item.get("ETag", "").strip('"').lower()
+        if not audit and re.fullmatch(r"[0-9a-f]{32}", etag) and etag == stanza.fields.get("MD5sum"):
+            continue
+        if _remote_sha256(client, bucket, key) != stanza.fields["SHA256"].lower():
+            raise ValueError(f"remote verification failed for {key}")
+
+
+def _history(source: S3Source) -> list[str]:
+    try:
+        return read_history(source)
+    except NoCurrentRelease:
+        return []
 
 
 def publish_tree(
@@ -72,6 +87,8 @@ def publish_tree(
     endpoint: str | None = None,
     allow_key_rotation: bool = False,
     expected_fingerprint: str | None = None,
+    reused: dict[str, Stanza] | None = None,
+    baseline: str | None = None,
     client=None,  # type: ignore[no-untyped-def]
 ) -> list[str]:
     """Upload pool, by-hash, release, key, then verify and move the pointer last."""
@@ -85,10 +102,13 @@ def publish_tree(
     # Rotation never bypasses the pin: the replacement key must match the
     # explicitly updated trusted fingerprint.
     check_key_matches_pin(key_file=key_path, expected=wanted)
-    findings = verify_tree(output_root, expected_fingerprint=wanted)
-    _ = findings
+    verify_tree(output_root, expected_fingerprint=wanted, reused=reused)
     plan = collect_plan(output_root, release_id)
-    s3 = client or _s3_client(endpoint)
+    s3 = client or build_s3_client(endpoint)
+    source = S3Source(s3, bucket)
+    history = _history(source)
+    if history[:1] != ([baseline] if baseline else []):
+        raise ValueError("published baseline changed during build")
     uploaded: list[str] = []
 
     # Collision guard: the same release id must never select different bytes.
@@ -133,6 +153,7 @@ def publish_tree(
         else:
             media = "application/octet-stream"
         put_file(local, rel, media)
+    rotated = False
     if plan.key is not None:
         existing = _remote_sha256(s3, bucket, "key.asc")
         local_digest = sha256_file(plan.key)
@@ -146,10 +167,13 @@ def publish_tree(
                 ContentType="application/pgp-keys",
             )
             uploaded.append("key.asc")
+            rotated = True
         else:
             put_file(plan.key, "key.asc", "application/pgp-keys")
 
     # Re-read remote hashes before moving the pointer.
+    if reused:
+        verify_remote_pool(s3, bucket, reused, inventory(s3, bucket, "pool/"))
     for deb in plan.pool:
         remote = _remote_sha256(s3, bucket, f"pool/{deb.name}")
         if remote != sha256_file(deb):
@@ -159,7 +183,12 @@ def publish_tree(
     if remote_release != local_release:
         raise ValueError("remote verification failed for Release; pointer not updated")
 
-    pointer_body = json.dumps({"release": release_id}) + "\n"
+    if _history(source) != history:
+        raise ValueError("published baseline changed during upload")
+    previous = [item for item in history if item != release_id][:2]
+    if rotated:
+        previous = []
+    pointer_body = json.dumps({"release": release_id, "previous": previous}) + "\n"
     s3.put_object(
         Bucket=bucket,
         Key="current.json",

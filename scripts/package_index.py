@@ -15,6 +15,7 @@ class Stanza:
     """One ``Packages`` paragraph keyed by its field names."""
 
     fields: dict[str, str]
+    raw: str
 
 
 def parse_stanzas(text: str) -> list[Stanza]:
@@ -25,10 +26,12 @@ def parse_stanzas(text: str) -> list[Stanza]:
             continue
         fields: dict[str, str] = {}
         for line in paragraph.splitlines():
-            if ": " in line:
+            if not line.startswith((" ", "\t")) and ": " in line:
                 key, value = line.split(": ", 1)
+                if key.strip() in fields:
+                    raise ValueError(f"duplicate Packages field: {key}")
                 fields[key.strip()] = value.strip()
-        stanzas.append(Stanza(fields=fields))
+        stanzas.append(Stanza(fields=fields, raw=paragraph))
     return stanzas
 
 
@@ -43,6 +46,7 @@ def check_arch_packages(
     arch: str,
     output_root: Path,
     expected_filenames: set[str],
+    reused: dict[str, Stanza] | None = None,
 ) -> int:
     """Validate every stanza of one architecture index; returns the stanza count.
 
@@ -78,10 +82,17 @@ def check_arch_packages(
                 f"in Packages for {arch}"
             )
         seen_identity.add(identity)
+        basename = filename.removeprefix("pool/")
+        if basename not in expected_filenames:
+            raise ValueError(f"unexpected filename: {filename}")
+        if reused and basename in reused:
+            if stanza != reused[basename]:
+                raise ValueError(f"reused stanza changed: {filename}")
+            continue
         deb = output_root / filename
         if not deb.exists():
             raise ValueError(f"Packages references missing pool file: {filename}")
-        if "SHA256" in stanza.fields and sha256_file(deb) != stanza.fields["SHA256"].lower():
+        if sha256_file(deb) != stanza.fields.get("SHA256", "").lower():
             raise ValueError(f"pool hash mismatch for {filename}")
 
     indexed = {name.removeprefix("pool/") for name in seen_filenames}

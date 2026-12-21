@@ -16,14 +16,12 @@ from pathlib import Path
 from typing import Any
 
 from .build import build_all
-from .manifest import Package, deb_filename, debian_version
+from .manifest import Package, debian_version, expected_debs
 from .publish import publish_tree
 from .release_build import build_release
 from .release_verify import TrustedRelease
-from .restore_packages import restore_pool
-from .storage import Source
+from .restore_packages import pool_entries
 from .update_plan import UpdatePlan
-from .verify import verify_tree
 
 
 @dataclass(frozen=True)
@@ -64,30 +62,6 @@ def changed_targets(plan: UpdatePlan) -> set[tuple[str, str]]:
     return changed
 
 
-def remove_superseded(plan: UpdatePlan, pool_dir: Path) -> list[str]:
-    """Drop the pool entries the overlay replaces; returns the removed names.
-
-    The names come from the baseline manifest, because those are the files the
-    published release actually contains; deriving them from the overlay would
-    target the new files instead of the old ones. Only a target that actually
-    changed is dropped, so a published architecture an expansion keeps still
-    has its pool object.
-    """
-    baseline_by = {pkg.name: pkg for pkg in plan.baseline_manifest.packages}
-    replaced = {
-        deb_filename(baseline_by[name], arch, plan.baseline_manifest)
-        for name, arch in changed_targets(plan)
-        if name in baseline_by and arch in baseline_by[name].targets
-    }
-    removed: list[str] = []
-    for name in sorted(replaced):
-        stale = pool_dir / name
-        if stale.is_file():
-            stale.unlink()
-            removed.append(name)
-    return removed
-
-
 def _build_subset(plan: UpdatePlan) -> tuple[Package, ...]:
     """The packages and targets this run has to build from scratch."""
     selected = changed_targets(plan)
@@ -106,7 +80,6 @@ def apply_update(
     *,
     plan: UpdatePlan,
     release: TrustedRelease | None,
-    source: Source,
     output_root: Path,
     cache_dir: Path,
     release_id: str,
@@ -126,17 +99,24 @@ def apply_update(
     every package. The release metadata is always generated from the complete
     planned manifest.
     """
+    reused = {}
     if plan.is_bootstrap:
         if release is not None:
             raise ValueError("a bootstrap plan must not carry a published baseline")
         build_packages = plan.manifest.packages
     else:
-        if release is None:
+        if release is None or release.release_id != plan.baseline_release_id:
             raise ValueError("an incremental update requires a trusted baseline")
-        restore_pool(release, source, output_root)
-        remove_superseded(plan, output_root / "pool")
+        changed = changed_targets(plan)
+        expected = expected_debs(plan.manifest)
+        reused = {
+            entry.name: entry.stanza for entry in pool_entries(release)
+            if entry.name in expected and (entry.stanza.fields["Package"], entry.arch) not in changed
+        }
         build_packages = _build_subset(plan)
 
+        for stale in (output_root / "pool").glob("*.deb"):
+            stale.unlink()
     debs = build_all(
         replace(plan.manifest, packages=build_packages),
         pool_dir=output_root / "pool",
@@ -150,8 +130,8 @@ def apply_update(
         packages=(),
         signing_key_file=signing_key_file,
         key_id=key_id,
+        reused=reused,
     )
-    verify_tree(output_root, expected_fingerprint=fingerprint)
     uploaded = publish_tree(
         output_root=output_root,
         bucket=bucket,
@@ -159,5 +139,7 @@ def apply_update(
         endpoint=endpoint,
         expected_fingerprint=fingerprint,
         client=client,
+        reused=reused,
+        baseline=release.release_id if release else None,
     )
     return UpdateResult(release_id=release_id, debs=debs, uploaded=uploaded)

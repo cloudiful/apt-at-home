@@ -10,7 +10,7 @@ from pathlib import Path
 import re
 import sys
 
-from .publish import _s3_client
+from .storage import build_s3_client
 from .update_report import ReportInvalid, load_report
 
 KEY = "status/update.json"
@@ -78,7 +78,7 @@ def main(argv: list[str] | None = None) -> int:
             bucket = os.environ.get("APT_S3_BUCKET", "")
             if not bucket:
                 raise ValueError("APT_S3_BUCKET is required")
-            _s3_client().put_object(Bucket=bucket, Key=KEY, Body=payload, ContentType="application/json", CacheControl="no-cache")
+            build_s3_client().put_object(Bucket=bucket, Key=KEY, Body=payload, ContentType="application/json", CacheControl="no-cache")
         else:
             sys.stdout.write(payload.decode())
         return 0

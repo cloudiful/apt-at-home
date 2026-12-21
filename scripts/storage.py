@@ -11,8 +11,6 @@ from __future__ import annotations
 import re
 from typing import Any, Protocol
 
-from .publish import _s3_client as build_s3_client
-
 MAX_METADATA_BYTES = 8 * 1024 * 1024
 MAX_MANIFEST_BYTES = 64 * 1024
 MAX_DEB_BYTES = 128 * 1024 * 1024
@@ -55,6 +53,25 @@ class S3Source:
                 raise ValueError(f"object {key} exceeded the {max_bytes} byte limit")
             chunks.append(chunk)
         return b"".join(chunks)
+
+
+def build_s3_client(endpoint: str | None = None) -> Any:
+    import os
+
+    import boto3
+
+    kwargs: dict[str, object] = {}
+    if endpoint or os.environ.get("APT_S3_ENDPOINT"):
+        kwargs["endpoint_url"] = endpoint or os.environ["APT_S3_ENDPOINT"]
+    region = os.environ.get("APT_S3_REGION") or os.environ.get("AWS_DEFAULT_REGION")
+    if region:
+        kwargs["region_name"] = region
+    return boto3.client("s3", **kwargs)
+
+
+def inventory(client: Any, bucket: str, prefix: str = "") -> dict[str, dict[str, Any]]:
+    pages = client.get_paginator("list_objects_v2").paginate(Bucket=bucket, Prefix=prefix)
+    return {item["Key"]: item for page in pages for item in page.get("Contents", [])}
 
 
 def s3_source(bucket: str, *, endpoint: str | None = None) -> S3Source:

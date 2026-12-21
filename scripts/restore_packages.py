@@ -7,13 +7,14 @@ and must match the size and digest that stanza declares.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
 from .common import sha256_bytes
 from .manifest import deb_filename, debian_version, expected_debs_for_arch
 from .metadata import ARCHES
-from .package_index import check_arch_packages, parse_stanzas
+from .package_index import Stanza, check_arch_packages, parse_stanzas
 from .recipes import ARTCRAFT_RECIPES
 from .release_verify import BaselineUnavailable, TrustedRelease
 from .storage import DEB_NAME, MAX_DEB_BYTES, ObjectNotFound, Source
@@ -27,6 +28,7 @@ class PoolEntry:
     name: str
     size: int
     sha256: str
+    stanza: Stanza
 
 
 def _declared_identities(release: TrustedRelease) -> dict[str, tuple[str, str, str]]:
@@ -73,10 +75,10 @@ def pool_entries(release: TrustedRelease) -> list[PoolEntry]:
                     f"Packages for {arch} lists {name} as {' '.join(identity)}, "
                     f"but the bound manifest declares {' '.join(expected_identity)}"
                 )
-            entry = PoolEntry(arch=arch, name=name,
+            entry = PoolEntry(arch=arch, name=name, stanza=stanza,
                               size=int(stanza.fields.get("Size", "0") or 0),
                               sha256=stanza.fields.get("SHA256", "").lower())
-            if not entry.sha256 or entry.size <= 0:
+            if not re.fullmatch(r"[0-9a-f]{64}", entry.sha256) or entry.size <= 0:
                 raise ValueError(f"Packages for {arch} omits size or digest for {name}")
             if name in entries:
                 raise ValueError(f"duplicate pool entry across indices: {name}")

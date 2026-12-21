@@ -4,7 +4,9 @@ on:
   schedule:
     # Every four hours, off the hour so scheduled runs do not pile onto the
     # top of the hour. The run is a no-op unless upstream moved.
-    - cron: "17 */4 * * *"
+    - cron: "17 4,8,12,16,20 * * *"
+    - cron: "17 0 * * 1-6"
+    - cron: "17 0 * * 0"
   workflow_dispatch:
     inputs:
       source:
@@ -35,7 +37,7 @@ permissions:
 
 concurrency:
   group: apt-production-release
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   publish:
@@ -47,6 +49,8 @@ jobs:
       run:
         shell: bash
     environment: prod
+    outputs:
+      release: ${{ steps.upstream.outputs.release || steps.manifest.outputs.release }}
     env:
       APT_S3_BUCKET: ${{ secrets.APT_S3_BUCKET }}
       APT_S3_ENDPOINT: ${{ secrets.APT_S3_ENDPOINT }}
@@ -139,6 +143,7 @@ jobs:
         env:
           APT_RELEASE_SIGNING_KEY: ${{ secrets.APT_RELEASE_SIGNING_KEY }}
       - name: Update to the latest stable upstream releases
+        id: upstream
         if: env.EFFECTIVE_SOURCE == 'upstream'
         run: |
           set -euo pipefail
@@ -173,6 +178,7 @@ jobs:
         env:
           RELEASE_ID_INPUT: ${{ inputs.release_id }}
       - name: Build, verify, and publish the committed manifest
+        id: manifest
         if: env.EFFECTIVE_SOURCE == 'manifest' && env.EFFECTIVE_PUBLISH == 'true'
         run: |
           set -euo pipefail
@@ -212,6 +218,37 @@ jobs:
           uv run python -m scripts.update_report \
             --diagnostics "$RUNNER_TEMP/update-diagnostics.json" \
             --check-deferred
+      - name: Retain three versions per package and architecture
+        if: success() && env.EFFECTIVE_PUBLISH == 'true'
+        run: |
+          set -euo pipefail
+          args=(--apply)
+          if [[ "${{ github.event.schedule }}" == '17 0 * * 0' ]]; then
+            args+=(--audit)
+          fi
+          uv run --frozen python -m scripts.retention "${args[@]}"
       - name: Scrub isolated key material
         if: always()
         run: rm -rf "${GNUPGHOME:-/nonexistent}" "$RUNNER_TEMP/release-private.asc" || true
+
+  changelog:
+    name: Publish package changelog
+    needs: publish
+    if: ${{ !cancelled() && needs.publish.outputs.release != '' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Record the confirmed APT publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_ID: ${{ fromJSON(needs.publish.outputs.release).id }}
+          NOTES: ${{ fromJSON(needs.publish.outputs.release).body }}
+        run: |
+          set -euo pipefail
+          tag="apt-$RELEASE_ID"
+          git check-ref-format "refs/tags/$tag" || tag="apt-run-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          run_url="$GITHUB_SERVER_URL/$GH_REPO/actions/runs/$GITHUB_RUN_ID"
+          printf '%s\n\n[View publication details](%s)\n' "$NOTES" "$run_url" |
+            gh release create "$tag" --target "$GITHUB_SHA" --title "APT · $RELEASE_ID" --notes-file -
