@@ -23,6 +23,7 @@ export function PublicStats({
   const selected = daily?.[index]
   const peak = Math.max(1, ...(daily ?? []).map(day => day.count))
   const { architectures } = stats
+  const classified = architectures.amd64 + architectures.arm64 > 0
   return (
     <footer className="public-stats">
       <h2 className="public-stats-heading">{copy.heading}</h2>
@@ -36,10 +37,10 @@ export function PublicStats({
           <dd>{formatCount(locale, stats.downloads)}</dd>
         </div>
       </dl>
-      {stats.downloads > 0 && (
-        <div className="grid w-full gap-6 py-3 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr]">
+      {stats.downloads > 0 && (daily || classified) && (
+        <div className={`grid w-full gap-6 py-3 sm:grid-cols-2 ${daily && classified ? 'lg:grid-cols-[2fr_1fr_1fr]' : ''}`}>
           {daily && selected && (
-            <section className="min-w-0 sm:col-span-2 lg:col-span-1">
+            <section className={`min-w-0 sm:col-span-2 ${classified ? 'lg:col-span-1' : ''}`}>
               <div className="flex flex-wrap justify-between gap-1">
                 <h3 className="public-stats-heading">{copy.trend}</h3>
                 <output className="tabular-nums">{selected.date} · {formatCount(locale, selected.count)}</output>
@@ -77,7 +78,7 @@ export function PublicStats({
               </ol>
             </section>
           )}
-          <section>
+          {classified && <section>
             <h3 className="public-stats-heading">{copy.arch}</h3>
             <dl className="mt-2 space-y-2">
               {(['amd64', 'arm64', 'unknown'] as const).map(arch => architectures[arch] > 0 && (
@@ -92,7 +93,7 @@ export function PublicStats({
                 </div>
               ))}
             </dl>
-          </section>
+          </section>}
         </div>
       )}
       <p className="public-stats-note">{copy.note}</p>
