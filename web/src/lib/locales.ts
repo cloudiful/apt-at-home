@@ -119,6 +119,10 @@ export interface PublicStatsCopy {
   readonly visits: string
   readonly downloads: string
   readonly note: string
+  readonly trend: string
+  readonly top: string
+  readonly arch: string
+  readonly unknown: string
 }
 
 /** The prose contract every locale satisfies. */
@@ -249,6 +253,10 @@ const en: HomepageCopy = {
     heading: 'Last 30 days',
     visits: 'Visits',
     downloads: 'Download requests',
+    trend: 'Daily downloads · UTC',
+    top: 'Most downloaded',
+    arch: 'By architecture',
+    unknown: 'Unclassified',
     note: 'Approximate request counts, not unique visitors or completed installs.',
   },
 }
@@ -347,6 +355,10 @@ const zh: HomepageCopy = {
     heading: '最近 30 天',
     visits: '访问次数',
     downloads: '下载请求数',
+    trend: '每日下载 · UTC',
+    top: '下载排行',
+    arch: '架构分布',
+    unknown: '未分类',
     note: '近似请求次数，不是独立访客数，也不是已完成的安装数。',
   },
 }

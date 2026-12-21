@@ -34,7 +34,9 @@ export const DATASET_NAME = 'apt_at_home_events';
  * the totals it returns are the weighted ones and must not be scaled again.
  */
 export const PUBLIC_STATS_SQL =
-  "SELECT blob1 AS kind,SUM(double1) AS total FROM events.analyticsEngine.apt_at_home_events WHERE timestamp >= NOW() - INTERVAL '30' DAY AND blob1 IN ('visit','download') GROUP BY blob1";
+  "SELECT blob1 AS kind, blob2 AS pkg, blob3 AS arch, SUM(double1) AS total FROM events.analyticsEngine.apt_at_home_events WHERE timestamp >= TODAY() - INTERVAL '29' DAY AND blob1 IN ('visit','download') GROUP BY blob1, blob2, blob3 LIMIT 1000";
+
+const DAILY_SQL = "SELECT intDiv(toUnixTimestamp(timestamp), 86400) AS bucket, SUM(double1) AS total FROM events.analyticsEngine.apt_at_home_events WHERE timestamp >= TODAY() - INTERVAL '29' DAY AND blob1 = 'download' GROUP BY bucket LIMIT 31";
 
 /** How long a homepage waits for the counters before it renders without them. */
 const READ_TIMEOUT_MS = 500;
@@ -124,7 +126,10 @@ export function recordRequest(env: Env, request: Request, response: Response): v
   if (dataset === undefined || typeof dataset.writeDataPoint !== 'function') return;
 
   try {
-    dataset.writeDataPoint({ blobs: [kind], doubles: [1], indexes: [kind] });
+    const file = kind === 'download' ? classifyPath(new URL(request.url).pathname)?.key : undefined;
+    const match = file?.match(/^pool\/([a-z0-9][a-z0-9+.-]{0,62})_[^_]+_(amd64|arm64)\.deb$/);
+    const blobs = match ? [kind, match[1]!, match[2]!] : [kind];
+    dataset.writeDataPoint({ blobs, doubles: [1], indexes: [kind] });
   } catch {
     // A counter that cannot be written must not change the response.
   }
@@ -192,9 +197,10 @@ async function readStats(
   const expiry = new Promise<null>((resolve) => {
     timer = setTimeout(() => resolve(null), READ_TIMEOUT_MS);
   });
-  const query = runQuery(binding);
-
-  const stats = await Promise.race([query, expiry]);
+  const daily = binding.query({ query: DAILY_SQL }).then(parseDaily).catch(() => undefined);
+  const totals = await Promise.race([runQuery(binding), expiry]);
+  const series = totals && await Promise.race([daily, expiry]);
+  const stats = totals && series ? { ...totals, daily: series } : totals;
   if (timer !== undefined) clearTimeout(timer);
 
   if (stats === null) {
@@ -239,26 +245,57 @@ function runQuery(binding: AnalyticsSQLBinding): Promise<PublicStats | null> {
  */
 function parseStats(result: { readonly data?: unknown }): PublicStats | null {
   const rows = result.data;
-  if (!Array.isArray(rows)) return null;
-
-  let visits: number | null = null;
-  let downloads: number | null = null;
+  if (!Array.isArray(rows) || rows.length >= 1000) return null;
+  const packages = new Map<string, number>();
+  const architectures = { amd64: 0, arm64: 0, unknown: 0 };
+  const seen = new Set<string>();
+  let visits = 0;
+  let downloads = 0;
   for (const row of rows) {
     if (typeof row !== 'object' || row === null || Array.isArray(row)) return null;
-    const record = row as { kind?: unknown; total?: unknown };
+    const record = row as { kind?: unknown; total?: unknown; pkg?: unknown; arch?: unknown };
     if (record.kind !== 'visit' && record.kind !== 'download') return null;
     if (typeof record.total !== 'number' || !Number.isFinite(record.total)) return null;
     if (record.total < 0) return null;
     const total = Math.round(record.total);
     if (!Number.isSafeInteger(total)) return null;
+    const name = record.pkg ?? '';
+    const arch = record.arch ?? '';
+    if (typeof name !== 'string' || typeof arch !== 'string') return null;
+    const key = JSON.stringify([record.kind, name, arch]);
+    if (seen.has(key)) return null;
+    seen.add(key);
     if (record.kind === 'visit') {
-      if (visits !== null) return null;
-      visits = total;
+      visits += total;
     } else {
-      if (downloads !== null) return null;
-      downloads = total;
+      downloads += total;
+      if (!name && !arch) architectures.unknown += total;
+      else {
+        if (!/^[a-z0-9][a-z0-9+.-]{0,62}$/.test(name) || (arch !== 'amd64' && arch !== 'arm64')) return null;
+        architectures[arch] += total;
+        packages.set(name, (packages.get(name) ?? 0) + total);
+      }
     }
   }
 
-  return { days: 30, visits: visits ?? 0, downloads: downloads ?? 0 };
+  if (!Number.isSafeInteger(downloads) || !Number.isSafeInteger(visits)) return null;
+  const top = [...packages].sort(([a, x], [b, y]) => y - x || a.localeCompare(b))
+    .slice(0, 5).map(([name, count]) => ({ name, count }));
+  return { days: 30, visits, downloads, top, architectures };
+}
+
+function parseDaily(result: { readonly data?: unknown }): PublicStats['daily'] {
+  if (!Array.isArray(result.data)) return;
+  const today = Math.floor(Date.now() / 86_400_000);
+  const counts = new Map<number, number>();
+  for (const row of result.data) {
+    if (!Number.isInteger(row?.bucket) || row.bucket > today || row.bucket < today - 29 ||
+        counts.has(row.bucket) || typeof row.total !== 'number' || row.total < 0 ||
+        !Number.isSafeInteger(Math.round(row.total))) return;
+    counts.set(row.bucket, Math.round(row.total));
+  }
+  return Array.from({ length: 30 }, (_, i) => {
+    const day = today - 29 + i;
+    return { date: new Date(day * 86_400_000).toISOString().slice(0, 10), count: counts.get(day) ?? 0 };
+  });
 }

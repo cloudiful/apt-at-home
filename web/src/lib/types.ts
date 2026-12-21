@@ -35,6 +35,9 @@ export interface PublicStats {
   readonly visits: number
   /** Package file requests that answered with the file. */
   readonly downloads: number
+  readonly top: readonly { name: string; count: number }[]
+  readonly architectures: { amd64: number; arm64: number; unknown: number }
+  readonly daily?: readonly { date: string; count: number }[]
 }
 
 export interface UpdateStatus {
