@@ -7,7 +7,8 @@
   "scripts": {
     "build:web": "vite build --config web/vite.config.ts",
     "pretypecheck": "bun run build:web",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "bun check --no-script",
+    "lint": "bun lint --no-script web/src web/vite.config.ts worker/src",
     "check": "bun run typecheck && bun run worker:dry-run",
     "worker:dry-run": "bun run build:web && wrangler deploy --config worker/wrangler.jsonc --dry-run --outdir dist/worker"
   },
