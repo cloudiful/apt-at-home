@@ -481,6 +481,26 @@
       }
     },
     {
+      "name": "prompt-ferry",
+      "version": "1.48.0",
+      "homepage": "https://github.com/cloudiful/prompt-ferry",
+      "description": "OpenAI-compatible AI gateway with model routing and MCP aggregation",
+      "license": "Apache-2.0",
+      "copyright": "Cloudiful and Prompt Ferry contributors",
+      "license_url": "https://raw.githubusercontent.com/cloudiful/prompt-ferry/v1.48.0/LICENSE",
+      "upstream_published_at": "2026-12-21T09:37:10Z",
+      "targets": {
+        "amd64": {
+          "url": "https://github.com/cloudiful/prompt-ferry/releases/download/v1.48.0/prompt-ferry_1.48.0_amd64.deb",
+          "sha256": "d3c645849bfa79de87cccc4d6141027e21d7a46ff5cfb86b4ea3c5840b7069c1",
+          "archive_member": "usr/bin/prompt-ferry",
+          "binary": "prompt-ferry",
+          "depends": "adduser, libc6 (>= 2.39), libgcc-s1, ca-certificates, init-system-helpers",
+          "official_deb": true
+        }
+      }
+    },
+    {
       "name": "pi",
       "version": "1.5.0",
       "homepage": "https://github.com/earendil-works/pi",

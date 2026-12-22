@@ -28,6 +28,7 @@ from .artcraft_package import check_artcraft_deb
 from .common import require_tool, sha256_file
 from .manifest import Manifest, Package, deb_filename, expected_debs, load_manifest
 from .recipes import ARTCRAFT_RECIPES
+from .prompt_ferry_package import UNIT, UNIT_SHA256, check_scripts
 from .smoke_package import (
     ELF_MACHINE,
     MAX_BINARY_BYTES,
@@ -121,6 +122,10 @@ def check_pool(manifest: Manifest, pool: Path, arches: tuple[str, ...]) -> list[
                     continue
                 findings.extend(check_package(pkg, arch, manifest=manifest, pool=pool))
                 check_copyright(pkg, extracted)
+                if pkg.name == "prompt-ferry":
+                    check_scripts(deb)
+                    if sha256_file(extracted / UNIT) != UNIT_SHA256:
+                        raise SmokeError(f"{deb.name}: systemd service mismatch")
                 if pkg.targets[arch].bundle_type:
                     findings.extend(check_bundle_payload(pkg, arch, extracted))
                 else:

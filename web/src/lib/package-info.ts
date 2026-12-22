@@ -23,6 +23,7 @@ const tools: Record<string, [Category, LucideIcon, string?]> = {
   'woodpecker-agent': ['automation', Workflow], 'woodpecker-cli': ['automation', Terminal],
   'rustfs-cli': ['automation', Container, 'rc'], kandev: ['ai', LayoutPanelLeft],
   opencode: ['ai', CodeXml], pi: ['ai', SquareTerminal], 'art-craft': ['ai', Sparkles, 'studio'],
+  'prompt-ferry': ['ai', Workflow, 'prompt ferry gateway mcp'],
   'craft-anything': ['ai', Wand2], 'artcraft-launcher': ['design', Grid2X2],
   cadcraft: ['design', Frame], designcraft: ['design', BookOpen], figcraft: ['design', MousePointer2],
   fontcraft: ['design', Type], lightcraft: ['design', GalleryHorizontal],

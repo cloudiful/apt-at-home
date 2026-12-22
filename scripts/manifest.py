@@ -681,14 +681,14 @@ def parse_package(raw: object, *, allow_legacy_payload: bool = False) -> Package
         if not _BINARY.fullmatch(binary):
             raise ValueError(f"invalid binary name for {name} {arch}")
         depends = str(target_raw.get("depends", "") or "")
-        if name in ARTCRAFT_RECIPES:
-            recipe = ARTCRAFT_RECIPES[name]
+        if name in ARTCRAFT_RECIPES or name == "prompt-ferry":
+            recipe = RECIPES[name]
             if (
-                depends != recipe.depends[arch] or binary != recipe.binary
+                arch not in recipe.arches or depends != recipe.depends[arch] or binary != recipe.binary
                 or member != archive_member(name, version, arch)
                 or additional != additional_binaries_for(name, version, arch)
             ):
-                raise ValueError(f"{name} {arch} does not match the reviewed desktop package")
+                raise ValueError(f"{name} {arch} does not match the reviewed Debian package")
         else:
             depends = check_relations(f"depends for {name} {arch}", depends)
         if legacy_target and not _is_reviewed_legacy_target(
