@@ -22,7 +22,7 @@ from .metadata import ARCHES, COMPONENT, SUITE
 from .release_hashes import parse_release_hashes
 from .release_manifest import MANIFEST_NAME, check_binding_bytes
 from .sign import IsolatedHomedir, import_key, verify_clearsign, verify_detached
-from .storage import MAX_MANIFEST_BYTES, MAX_METADATA_BYTES, ObjectNotFound, Source
+from .storage import MAX_MANIFEST_BYTES, MAX_METADATA_BYTES, MAX_POINTER_BYTES, ObjectNotFound, Source
 
 RELEASE_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
 
@@ -102,7 +102,7 @@ def verify_release_signatures(
 def read_history(source: Source) -> list[str]:
     """Read and validate the current pointer; only a missing object bootstraps."""
     try:
-        raw = source.get("current.json", max_bytes=MAX_MANIFEST_BYTES)
+        raw = source.get("current.json", max_bytes=MAX_POINTER_BYTES)
     except ObjectNotFound:
         raise NoCurrentRelease("no current.json in storage") from None
     try:

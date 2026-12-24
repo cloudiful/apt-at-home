@@ -12,7 +12,8 @@ import re
 from typing import Any, Protocol
 
 MAX_METADATA_BYTES = 8 * 1024 * 1024
-MAX_MANIFEST_BYTES = 64 * 1024
+MAX_POINTER_BYTES = 4 * 1024
+MAX_MANIFEST_BYTES = 256 * 1024
 MAX_DEB_BYTES = 128 * 1024 * 1024
 DEB_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9+._-]*\.deb$")
 

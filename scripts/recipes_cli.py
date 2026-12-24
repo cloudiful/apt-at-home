@@ -295,6 +295,7 @@ def make_cli_recipes(recipe_type: type[Recipe]) -> dict[str, Recipe]:
         ),
         "opencode-desktop": recipe_type(
             name="opencode-desktop", upstream="opencode-desktop", repo="anomalyco/opencode",
+            debian_revision="-2",
             tag_prefix="v", license_id="MIT", license_path="LICENSE",
             asset=_DESKTOP_ASSET, assets=MappingProxyType(dict.fromkeys(_OPENCODE, _DESKTOP_ASSET)),
             official_deb_arches=tuple(_OPENCODE), member="usr/bin/opencode", binary="opencode-desktop",

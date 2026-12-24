@@ -22,6 +22,10 @@ CLI = "usr/share/opencode/opencode-cli"
 LINK = "opt/OpenCode/ai.opencode"
 LAUNCHERS = {"usr/share/applications/ai.opencode.desktop.desktop", "usr/share/applications/opencode-desktop.desktop"}
 ICONS = {f"usr/share/icons/hicolor/{n}x{n}/apps/opencode.png" for n in (16, 22, 24, 32, 48, 64, 128, 256, 512)}
+ICON_ALIASES = {
+    Path(icon).with_name(f"{Path(launcher).stem}.png")
+    for icon in ICONS for launcher in LAUNCHERS
+}
 DOCS = {"usr/share/doc/opencode/LICENSE", "usr/share/doc/opencode/THIRD_PARTY_NOTICES.md"}
 
 
@@ -34,8 +38,16 @@ def check_desktop(pkg: Package, arch: str, root: Path) -> None:
     if (root / LINK).readlink() != Path("../../usr/bin/opencode-desktop"):
         raise ValueError("invalid OpenCode relaunch link")
     for path in LAUNCHERS:
-        if "Exec=/usr/bin/opencode-desktop %u" not in (root / path).read_text().splitlines():
+        lines = (root / path).read_text().splitlines()
+        if "Exec=/usr/bin/opencode-desktop %u" not in lines or "Icon=opencode" not in lines:
             raise ValueError(f"invalid OpenCode launcher: {path}")
+    for icon in ICONS:
+        if not (root / icon).is_file():
+            raise ValueError(f"missing OpenCode icon: {icon}")
+    if pkg.debian_revision == "-2":
+        for alias in ICON_ALIASES:
+            if not (root / alias).is_symlink() or (root / alias).readlink() != Path("opencode.png"):
+                raise ValueError(f"invalid OpenCode icon alias: {alias}")
 
 
 def stage_desktop(pkg: Package, arch: str, manifest: Manifest, deb: Path, stage: Path) -> None:
@@ -88,6 +100,9 @@ def stage_desktop(pkg: Package, arch: str, manifest: Manifest, deb: Path, stage:
     if proc.returncode or required - seen:
         raise ValueError(f"{deb.name}: incomplete desktop payload: {sorted(required - seen)}")
     check_elf(pkg, arch, stage / "usr/bin" / target.binary)
+    if pkg.debian_revision == "-2":
+        for alias in ICON_ALIASES:
+            (stage / alias).symlink_to("opencode.png")
     check_desktop(pkg, arch, stage)
     finalize_package_stage(stage=stage, pkg=pkg, arch=arch, manifest=manifest,
                            license_bodies=license_texts_for(pkg), keep_executables=True)

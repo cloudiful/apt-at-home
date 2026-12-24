@@ -12,6 +12,7 @@ import json
 from pathlib import Path
 
 from .manifest import Manifest, parse_manifest
+from .storage import MAX_MANIFEST_BYTES
 
 MANIFEST_NAME = "manifest.json"
 SHA256_FIELD = "X-Manifest-SHA256"
@@ -43,9 +44,15 @@ def load_manifest_data(path: Path) -> dict[str, object]:
     return raw
 
 
+def _check_size(payload: bytes) -> None:
+    if len(payload) > MAX_MANIFEST_BYTES:
+        raise ValueError(f"{MANIFEST_NAME} is {len(payload)} bytes, over the {MAX_MANIFEST_BYTES} byte limit")
+
+
 def write_manifest_document(*, data: dict[str, object], destination: Path) -> Path:
     """Write the canonical bytes of an in-memory manifest object; returns its path."""
     payload = canonical_bytes(data)
+    _check_size(payload)
     destination.parent.mkdir(parents=True, exist_ok=True)
     destination.write_bytes(payload)
     return destination
@@ -99,6 +106,7 @@ def check_binding_bytes(*, release_text: str, payload: bytes | None) -> None:
         raise ValueError(f"Release must carry both {SHA256_FIELD} and {SIZE_FIELD}")
     if payload is None:
         raise ValueError(f"Release binds a manifest artifact that is missing: {MANIFEST_NAME}")
+    _check_size(payload)
     if len(payload) != int(size):
         raise ValueError(
             f"manifest size mismatch for {MANIFEST_NAME}: "

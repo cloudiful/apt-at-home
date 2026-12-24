@@ -356,6 +356,8 @@ def _is_reviewed_legacy_package(
         return False
     if (pkg.debian_revision or manifest_revision) != "-1":
         return False
+    if pkg.name == "opencode-desktop":
+        return pkg.version == "2.6.7" and set(pkg.targets) == set(arches_for(pkg.name))
     if pkg.name == "bun":
         if set(pkg.targets) != set(arches_for("bun")) or version_key(pkg.version) > version_key("1.5.0"):
             return False
