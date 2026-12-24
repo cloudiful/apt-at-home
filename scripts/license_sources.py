@@ -36,6 +36,8 @@ def license_urls_for_version(package_name: str, version: str) -> tuple[str, ...]
     _source, repo = canonical_source_for(package_name, version)
     source = canonical_license_source_for(package_name, version)
     tag = tag_for(package_name, version)
+    if package_name == "ghostty":
+        repo, tag = "ghostty-org/ghostty", "v" + version.partition("+")[0]
     return tuple(license_url(repo, tag, path, source=source) for path in paths)
 
 

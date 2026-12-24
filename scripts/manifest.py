@@ -681,7 +681,7 @@ def parse_package(raw: object, *, allow_legacy_payload: bool = False) -> Package
         if not _BINARY.fullmatch(binary):
             raise ValueError(f"invalid binary name for {name} {arch}")
         depends = str(target_raw.get("depends", "") or "")
-        if name in ARTCRAFT_RECIPES or name == "prompt-ferry":
+        if name in ARTCRAFT_RECIPES or name in ("prompt-ferry", "opencode-desktop", "ghostty"):
             recipe = RECIPES[name]
             if (
                 arch not in recipe.arches or depends != recipe.depends[arch] or binary != recipe.binary
@@ -713,6 +713,8 @@ def parse_package(raw: object, *, allow_legacy_payload: bool = False) -> Package
         )
     conflicts = check_relations(f"conflicts for {name}", str(raw.get("conflicts", "") or ""))
     replaces = check_relations(f"replaces for {name}", str(raw.get("replaces", "") or ""))
+    if name == "opencode-desktop" and (conflicts or replaces):
+        raise ValueError("opencode-desktop must not conflict with or replace other packages")
     published_at = ""
     if "upstream_published_at" in raw:
         published_at = check_published_at(raw["upstream_published_at"], name=name)

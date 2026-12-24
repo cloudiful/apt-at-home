@@ -15,7 +15,7 @@ from .common import sha256_bytes
 from .manifest import deb_filename, debian_version, expected_debs_for_arch
 from .metadata import ARCHES
 from .package_index import Stanza, check_arch_packages, parse_stanzas
-from .recipes import ARTCRAFT_RECIPES
+from .recipes import ARTCRAFT_RECIPES, RECIPES
 from .release_verify import BaselineUnavailable, TrustedRelease
 from .storage import DEB_NAME, MAX_DEB_BYTES, ObjectNotFound, Source
 
@@ -99,8 +99,10 @@ def restore_pool(release: TrustedRelease, source: Source, output_root: Path) -> 
         stale.unlink()
     restored: list[Path] = []
     for entry in pool_entries(release):
-        recipe = ARTCRAFT_RECIPES.get(entry.name.partition("_")[0])
-        limit = recipe.max_archive_bytes if recipe else MAX_DEB_BYTES
+        name = entry.name.partition("_")[0]
+        limit = MAX_DEB_BYTES
+        if name in ARTCRAFT_RECIPES or name == "opencode-desktop":
+            limit = RECIPES[name].max_archive_bytes
         if entry.size > limit:
             raise ValueError(
                 f"{entry.name} declares {entry.size} bytes, over the {limit} limit"

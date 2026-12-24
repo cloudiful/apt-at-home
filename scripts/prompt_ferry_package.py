@@ -1,13 +1,12 @@
 from __future__ import annotations
 
-import hashlib
 import shutil
 import subprocess
 import tarfile
 from pathlib import Path
 
 from .common import sha256_file
-from .deb import finalize_package_stage
+from .deb import check_scripts, finalize_package_stage
 from .manifest import Manifest, Package
 from .package_licenses import license_texts_for
 from .smoke_package import check_elf, control_fields
@@ -21,31 +20,6 @@ UNIT = "usr/lib/systemd/system/prompt-ferry.service"
 UNIT_SHA256 = "7f5d94a6e5f8cd3d855ec019e6e909462b1c92e960b84c6b8c260e648ae30c13"
 
 
-def check_scripts(deb: Path, destination: Path | None = None) -> None:
-    expected = {"control", *SCRIPTS}
-    with (
-        subprocess.Popen(["dpkg-deb", "--ctrl-tarfile", deb], stdout=subprocess.PIPE) as proc,
-        tarfile.open(fileobj=proc.stdout, mode="r|") as archive,
-    ):
-        for item in archive:
-            if item.isdir() and item.name == ".":
-                continue
-            name = item.name.removeprefix("./")
-            if name not in expected or not item.isfile() or item.size > 65536:
-                raise ValueError(f"{deb.name}: unexpected control member {name}")
-            expected.remove(name)
-            if name == "control":
-                continue
-            body = archive.extractfile(item).read()
-            if item.mode != 0o755 or hashlib.sha256(body).hexdigest() != SCRIPTS[name]:
-                raise ValueError(f"{deb.name}: unreviewed {name} script")
-            if destination is not None:
-                (destination / name).write_bytes(body)
-                (destination / name).chmod(0o755)
-    if proc.returncode or expected:
-        raise ValueError(f"{deb.name}: incomplete control archive")
-
-
 def stage_prompt_ferry(pkg: Package, arch: str, manifest: Manifest, deb: Path, stage: Path) -> None:
     target = pkg.targets[arch]
     fields = control_fields(deb)
@@ -53,7 +27,7 @@ def stage_prompt_ferry(pkg: Package, arch: str, manifest: Manifest, deb: Path, s
     if any(fields.get(key) != value for key, value in expected.items()):
         raise ValueError(f"{deb.name}: unexpected package identity or dependencies")
     (stage / "DEBIAN").mkdir(parents=True)
-    check_scripts(deb, stage / "DEBIAN")
+    check_scripts(deb, SCRIPTS, stage / "DEBIAN")
     files = {target.archive_member: (0o755, 128 * 1024 * 1024), UNIT: (0o644, 65536)}
     directories = {str(parent) for path in files for parent in Path(path).parents}
     with (

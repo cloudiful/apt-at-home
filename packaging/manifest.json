@@ -56,6 +56,34 @@
       }
     },
     {
+      "name": "ghostty",
+      "version": "1.4.0+ppa.2",
+      "homepage": "https://ghostty.org/",
+      "description": "Ghostty terminal emulator from the mkasberg Debian 13 community build",
+      "license": "MIT",
+      "copyright": "Copyright (c) 2024 Mitchell Hashimoto, Ghostty contributors",
+      "license_url": "https://raw.githubusercontent.com/ghostty-org/ghostty/v1.4.0/LICENSE",
+      "upstream_published_at": "2026-11-07T05:13:59Z",
+      "targets": {
+        "amd64": {
+          "url": "https://github.com/mkasberg/ghostty-ubuntu/releases/download/1.4.0-0-ppa2/ghostty_1.4.0-0.ppa2_amd64_trixie.deb",
+          "sha256": "82cae2f554a6a666ac9a79095f32d1e9f100a000aa4ba5d45cfea22e1e16c2b6",
+          "archive_member": "usr/bin/ghostty",
+          "binary": "ghostty",
+          "depends": "libadwaita-1-0 (>= 1.5~beta), libc6 (>= 2.38), libegl1, libfontconfig1 (>= 2.12.6), libfreetype6 (>= 2.9.1), libglib2.0-0t64 (>= 2.76.0), libgtk-4-1 (>= 4.15.4), libharfbuzz0b (>= 0.9.42), libonig5 (>= 6.9.5), libwayland-client0 (>= 1.20.0), libx11-6, init-system-helpers (>= 1.52)",
+          "official_deb": true
+        },
+        "arm64": {
+          "url": "https://github.com/mkasberg/ghostty-ubuntu/releases/download/1.4.0-0-ppa2/ghostty_1.4.0-0.ppa2_arm64_trixie.deb",
+          "sha256": "ceaf126fb1714427e910dddb2a5bc4062128415092da7b0a50cd7610d04e8ec3",
+          "archive_member": "usr/bin/ghostty",
+          "binary": "ghostty",
+          "depends": "libadwaita-1-0 (>= 1.5~beta), libc6 (>= 2.38), libegl1, libfontconfig1 (>= 2.12.6), libfreetype6 (>= 2.9.1), libglib2.0-0t64 (>= 2.76.0), libgtk-4-1 (>= 4.15.4), libharfbuzz0b (>= 0.9.42), libonig5 (>= 6.9.5), libwayland-client0 (>= 1.20.0), libx11-6, init-system-helpers (>= 1.52)",
+          "official_deb": true
+        }
+      }
+    },
+    {
       "name": "git-delta",
       "version": "0.20.1",
       "homepage": "https://github.com/dandavison/delta",
@@ -477,6 +505,34 @@
           "archive_member": "package/bin/opencode",
           "binary": "opencode",
           "depends": "libc6 (>= 2.17)"
+        }
+      }
+    },
+    {
+      "name": "opencode-desktop",
+      "version": "2.6.7",
+      "homepage": "https://opencode.ai/download",
+      "description": "OpenCode native desktop client with a private bundled CLI",
+      "license": "MIT",
+      "copyright": "Copyright (c) 2025 opencode",
+      "license_url": "https://raw.githubusercontent.com/anomalyco/opencode/v2.6.7/LICENSE",
+      "upstream_published_at": "2026-12-22T10:06:34Z",
+      "targets": {
+        "amd64": {
+          "url": "https://github.com/anomalyco/opencode/releases/download/v2.6.7/opencode-desktop-linux-amd64.deb",
+          "sha256": "f328f3c9c6653a03705f5e2eb962e98198183f3320816abe133cd9c8b94b0d0e",
+          "archive_member": "usr/bin/opencode",
+          "binary": "opencode-desktop",
+          "depends": "libc6, libgcc-s1, libstdc++6, libasound2t64 | libasound2, libfontconfig1, libxkbcommon0, libwayland-client0, libx11-6, libnss3, libnspr4, libatk1.0-0t64 | libatk1.0-0, libatk-bridge2.0-0t64 | libatk-bridge2.0-0, libcups2t64 | libcups2, libdrm2, libdbus-1-3, libxcomposite1, libxdamage1, libxfixes3, libxrandr2, libgbm1, libpango-1.0-0, libcairo2",
+          "official_deb": true
+        },
+        "arm64": {
+          "url": "https://github.com/anomalyco/opencode/releases/download/v2.6.7/opencode-desktop-linux-arm64.deb",
+          "sha256": "cc5722fa87ee6aadd6cab9f82905b7421f2409261ece9bf587d545bb93f4ffc5",
+          "archive_member": "usr/bin/opencode",
+          "binary": "opencode-desktop",
+          "depends": "libc6, libgcc-s1, libstdc++6, libasound2t64 | libasound2, libfontconfig1, libxkbcommon0, libwayland-client0, libx11-6, libnss3, libnspr4, libatk1.0-0t64 | libatk1.0-0, libatk-bridge2.0-0t64 | libatk-bridge2.0-0, libcups2t64 | libcups2, libdrm2, libdbus-1-3, libxcomposite1, libxdamage1, libxfixes3, libxrandr2, libgbm1, libpango-1.0-0, libcairo2",
+          "official_deb": true
         }
       }
     },

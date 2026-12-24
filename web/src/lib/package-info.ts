@@ -13,6 +13,7 @@ export type Category = typeof categories[number]
 
 const tools: Record<string, [Category, LucideIcon, string?]> = {
   bottom: ['terminal', Activity, 'btm'], zellij: ['terminal', PanelsTopLeft],
+  ghostty: ['terminal', Terminal, 'terminal emulator'],
   starship: ['terminal', Rocket], zoxide: ['terminal', FolderSearch],
   fzf: ['terminal', Search], 'fd-find': ['terminal', FolderSearch, 'fdfind'],
   chezmoi: ['terminal', Settings], neovim: ['development', TextCursor, 'nvim'],
@@ -23,6 +24,7 @@ const tools: Record<string, [Category, LucideIcon, string?]> = {
   'woodpecker-agent': ['automation', Workflow], 'woodpecker-cli': ['automation', Terminal],
   'rustfs-cli': ['automation', Container, 'rc'], kandev: ['ai', LayoutPanelLeft],
   opencode: ['ai', CodeXml], pi: ['ai', SquareTerminal], 'art-craft': ['ai', Sparkles, 'studio'],
+  'opencode-desktop': ['ai', AppWindow, 'opencode desktop'],
   'prompt-ferry': ['ai', Workflow, 'prompt ferry gateway mcp'],
   'craft-anything': ['ai', Wand2], 'artcraft-launcher': ['design', Grid2X2],
   cadcraft: ['design', Frame], designcraft: ['design', BookOpen], figcraft: ['design', MousePointer2],

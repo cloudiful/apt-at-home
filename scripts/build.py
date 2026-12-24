@@ -20,8 +20,10 @@ from .catalog import (
 from .common import sha256_file
 from .deb import build_deb, stage_package
 from .download import fetch_verified
+from .ghostty_package import stage_ghostty
 from .manifest import Manifest, Package, deb_filename, is_legacy_target
 from .package_binaries import extract_binaries
+from .opencode_desktop import stage_desktop
 from .prompt_ferry_package import stage_prompt_ferry
 from .kandev_bundle import (
     BUNDLE_TYPE as KANDEV_BUNDLE_TYPE,
@@ -38,6 +40,12 @@ from .woodpecker_package import (
     build_arm64_package as build_woodpecker_arm64,
     repack_official_deb,
 )
+
+_DEB_STAGERS = {
+    "ghostty": stage_ghostty,
+    "opencode-desktop": stage_desktop,
+    "prompt-ferry": stage_prompt_ferry,
+}
 
 _BUNDLE_STAGERS = {
     KANDEV_BUNDLE_TYPE: (inventory_kandev_bundle, stage_kandev_package),
@@ -184,9 +192,9 @@ def build_all(
                         candidate = archive
                     else:
                         build_deb(studio, candidate)
-                elif pkg.name == "prompt-ferry":
-                    stage = tmpdir / pkg.name
-                    stage_prompt_ferry(pkg, arch, manifest, archive, stage)
+                elif pkg.name in _DEB_STAGERS:
+                    stage = tmpdir / f"{pkg.name}-{arch}"
+                    _DEB_STAGERS[pkg.name](pkg, arch, manifest, archive, stage)
                     build_deb(stage, candidate)
                 elif pkg.name in WOODPECKER_PACKAGES:
                     _build_woodpecker(pkg, arch, manifest, archive, candidate, tmpdir)

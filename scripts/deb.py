@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import hashlib
 import os
 import shutil
 import subprocess
+import tarfile
 from collections.abc import Mapping
 from pathlib import Path
 
@@ -20,6 +22,32 @@ from .package_tree import install_tree
 SOURCE_DATE_EPOCH = 1767225600
 
 
+def check_scripts(deb: Path, hashes: Mapping[str, str], destination: Path | None = None) -> None:
+    expected = {"control", *hashes}
+    with (
+        subprocess.Popen(["dpkg-deb", "--ctrl-tarfile", deb], stdout=subprocess.PIPE) as proc,
+        tarfile.open(fileobj=proc.stdout, mode="r|") as archive,
+    ):
+        for item in archive:
+            if item.isdir() and item.name == ".":
+                continue
+            name = item.name.removeprefix("./")
+            if name not in expected or not item.isfile() or item.size > 65536:
+                raise ValueError(f"{deb.name}: unexpected control member {name}")
+            expected.remove(name)
+            if name == "control":
+                continue
+            body = archive.extractfile(item).read()
+            mode = 0o644 if name == "triggers" else 0o755
+            if item.mode != mode or hashlib.sha256(body).hexdigest() != hashes[name]:
+                raise ValueError(f"{deb.name}: unreviewed {name} script")
+            if destination is not None:
+                (destination / name).write_bytes(body)
+                (destination / name).chmod(mode)
+    if proc.returncode or expected:
+        raise ValueError(f"{deb.name}: incomplete control archive")
+
+
 def debian_control(pkg: Package, arch: str, manifest: Manifest, installed_size_kb: int) -> str:
     relations = (
         ("Depends", pkg.targets[arch].depends),
@@ -27,6 +55,8 @@ def debian_control(pkg: Package, arch: str, manifest: Manifest, installed_size_k
         ("Replaces", pkg.replaces),
     )
     relation_fields = "".join(f"{field}: {value}\n" for field, value in relations if value)
+    if pkg.name == "ghostty":
+        relation_fields += "Provides: x-terminal-emulator\n"
     return (
         f"Package: {pkg.name}\n"
         f"Version: {debian_version(pkg, manifest)}\n"

@@ -81,6 +81,23 @@ _WOODPECKER_LEGACY = MappingProxyType({
 })
 
 
+_DESKTOP_ASSET = "{upstream}-linux-{arch}.deb"
+_GHOSTTY_ASSET = "ghostty_{version}_{arch}_trixie.deb"
+_GHOSTTY_DEPENDS = (
+    "libadwaita-1-0 (>= 1.5~beta), libc6 (>= 2.38), libegl1, libfontconfig1 (>= 2.12.6), "
+    "libfreetype6 (>= 2.9.1), libglib2.0-0t64 (>= 2.76.0), libgtk-4-1 (>= 4.15.4), "
+    "libharfbuzz0b (>= 0.9.42), libonig5 (>= 6.9.5), libwayland-client0 (>= 1.20.0), "
+    "libx11-6, init-system-helpers (>= 1.52)"
+)
+_DESKTOP_DEPENDS = (
+    "libc6, libgcc-s1, libstdc++6, libasound2t64 | libasound2, libfontconfig1, "
+    "libxkbcommon0, libwayland-client0, libx11-6, libnss3, libnspr4, libatk1.0-0t64 | "
+    "libatk1.0-0, libatk-bridge2.0-0t64 | libatk-bridge2.0-0, libcups2t64 | libcups2, "
+    "libdrm2, libdbus-1-3, libxcomposite1, libxdamage1, libxfixes3, libxrandr2, "
+    "libgbm1, libpango-1.0-0, libcairo2"
+)
+
+
 def make_cli_recipes(recipe_type: type[Recipe]) -> dict[str, Recipe]:
     return {
         "bottom": recipe_type(
@@ -276,6 +293,14 @@ def make_cli_recipes(recipe_type: type[Recipe]) -> dict[str, Recipe]:
             max_archive_bytes=160 * 1024 * 1024,
             max_binary_bytes=384 * 1024 * 1024,
         ),
+        "opencode-desktop": recipe_type(
+            name="opencode-desktop", upstream="opencode-desktop", repo="anomalyco/opencode",
+            tag_prefix="v", license_id="MIT", license_path="LICENSE",
+            asset=_DESKTOP_ASSET, assets=MappingProxyType(dict.fromkeys(_OPENCODE, _DESKTOP_ASSET)),
+            official_deb_arches=tuple(_OPENCODE), member="usr/bin/opencode", binary="opencode-desktop",
+            depends=MappingProxyType(dict.fromkeys(_OPENCODE, _DESKTOP_DEPENDS)),
+            max_archive_bytes=224 * 1024 * 1024,
+        ),
         "prompt-ferry": recipe_type(
             name="prompt-ferry",
             upstream="prompt-ferry",
@@ -293,6 +318,14 @@ def make_cli_recipes(recipe_type: type[Recipe]) -> dict[str, Recipe]:
             depends=MappingProxyType({
                 "amd64": "adduser, libc6 (>= 2.39), libgcc-s1, ca-certificates, init-system-helpers",
             }),
+        ),
+        "ghostty": recipe_type(
+            name="ghostty", upstream="ghostty", repo="mkasberg/ghostty-ubuntu",
+            tag_prefix="", license_id="MIT", license_path="LICENSE",
+            asset=_GHOSTTY_ASSET, assets=MappingProxyType(dict.fromkeys(("amd64", "arm64"), _GHOSTTY_ASSET)),
+            official_deb_arches=("amd64", "arm64"), member="usr/bin/ghostty", binary="ghostty",
+            depends=MappingProxyType(dict.fromkeys(("amd64", "arm64"), _GHOSTTY_DEPENDS)),
+            max_archive_bytes=64 * 1024**2, smoke=("+version",),
         ),
         "glab": recipe_type(
             name="glab",

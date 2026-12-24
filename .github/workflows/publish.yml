@@ -66,7 +66,7 @@ jobs:
       # falls back to a REST tarball when it cannot find git, and a tarball is
       # not a repository.
       - name: Install system tools
-        run: apt-get update && apt-get install -y --no-install-recommends apt file git reprepro xz-utils gnupg python3 curl ca-certificates && rm -rf /var/lib/apt/lists/*
+        run: apt-get update && apt-get install -y --no-install-recommends apt file git reprepro xz-utils gnupg python3 curl ca-certificates patchelf && rm -rf /var/lib/apt/lists/*
       - uses: actions/checkout@v7
         with:
           persist-credentials: false

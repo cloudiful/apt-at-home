@@ -77,7 +77,7 @@ _RELATIONS = re.compile(rf"^{_TERM}(?:, {_TERM})*$")
 # repository is ever accepted, so no other recipe can read a fork suffix and
 # no other suffix can pass as one.
 _FORK_LABELS: Mapping[str, str] = MappingProxyType(
-    {"cloudiful/forgejo-cli": "cloudiful"}
+    {"cloudiful/forgejo-cli": "cloudiful", "mkasberg/ghostty-ubuntu": "ppa"}
 )
 
 # One fork release tag: a strictly numeric base version, the fork label, and a
@@ -277,6 +277,10 @@ def fork_version_from_tag(package_name: str, tag: str) -> str | None:
     label = fork_label_for(package_name)
     if not label:
         return None
+    if package_name == "ghostty":
+        if not re.fullmatch(r"\d+\.\d+\.\d+-0-ppa[1-9]\d*", tag):
+            return None
+        return tag.replace("-0-ppa", "+ppa.")
     parsed = _fork_parts(_FORK_TAG, tag)
     if parsed is None or parsed[0] != label:
         return None
@@ -293,6 +297,8 @@ def fork_tag_from_version(package_name: str, version: str) -> str | None:
     if parsed is None or parsed[0] != label:
         return None
     base, revision = parsed[1][:3], parsed[1][3]
+    if package_name == "ghostty":
+        return f"{base[0]}.{base[1]}.{base[2]}-0-ppa{revision}"
     return f"{base[0]}.{base[1]}.{base[2]}-{label}.{revision}"
 
 
@@ -312,6 +318,8 @@ def tag_for(package_name: str, version: str) -> str:
     """Return the upstream release tag this project uses for a version."""
     recipe = recipe_for(package_name)
     fork = fork_tag_from_version(package_name, version)
+    if package_name == "ghostty" and fork is None:
+        raise ValueError(f"invalid Ghostty package version: {version}")
     if fork is not None:
         return recipe.tag_prefix + fork
     return recipe.tag_prefix + version
@@ -356,6 +364,8 @@ def official_deb_asset_name(package_name: str, version: str, arch: str) -> str:
         raise ValueError(
             f"{package_name} publishes no {arch} official Debian package"
         ) from None
+    if package_name == "ghostty":
+        version = tag_for(package_name, version).replace("-0-ppa", "-0.ppa")
     return template.format(
         name=recipe.name, upstream=recipe.upstream, version=version, arch=checked
     )
