@@ -21,12 +21,12 @@ from __future__ import annotations
 import argparse
 import os
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from botocore.exceptions import BotoCoreError, ClientError
 
-from .catalog import RECIPES
+from .catalog import RECIPES, dotnet_channel
 from .fingerprint import expected_fingerprint_from_env
 from .manifest import default_manifest_path
 from .release_manifest import validated_document
@@ -99,7 +99,13 @@ def _discover(
     blocked: dict[str, str] = {}
     for name in sorted(RECIPES):
         try:
-            candidates[name] = discover(client, name)
+            default = candidates.get("dotnet")
+            if default and RECIPES[name].source == "dotnet" and name == (
+                f"dotnet-sdk-{dotnet_channel('dotnet', default.version)}"
+            ):
+                candidates[name] = replace(default, name=name)
+            else:
+                candidates[name] = discover(client, name)
         except ValueError as exc:
             if not keep_blocked:
                 raise

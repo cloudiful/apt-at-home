@@ -18,7 +18,7 @@ from .catalog import (
     tag_for,
 )
 from .common import sha256_file
-from .deb import build_deb, stage_package
+from .deb import build_deb, stage_dotnet, stage_package
 from .download import fetch_verified
 from .ghostty_package import stage_ghostty
 from .manifest import Manifest, Package, deb_filename, is_legacy_target
@@ -79,6 +79,8 @@ def _stage_target(
 ) -> Path:
     """Stage one target from its archive: a flat member or a validated upstream tree."""
     target = pkg.targets[arch]
+    if target.bundle_type == "dotnet":
+        return stage_dotnet(pkg, arch, manifest, archive, tmpdir / "stages")
     if target.bundle_type:
         return _stage_bundle(pkg, arch, manifest, archive, tmpdir, target.bundle_type)
     if target.install_tree:
@@ -115,6 +117,8 @@ def archive_cache_name(pkg: Package, arch: str) -> str:
     The name carries the official asset's own suffix, so the cached file keeps
     the format the build extracts: a gzipped tarball or a ZIP.
     """
+    if pkg.targets[arch].bundle_type == "dotnet":
+        return f"dotnet-sdk-{pkg.version}-{arch}.tar.gz"
     suffix = archive_suffix_for(pkg.name, pkg.version, arch)
     return f"{pkg.name}-{pkg.version}-{arch}{suffix}"
 

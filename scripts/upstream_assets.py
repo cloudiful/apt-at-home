@@ -53,6 +53,7 @@ _RELEASE_API_TEMPLATES = MappingProxyType({
     "codeberg": f"{CODEBERG_API_BASE}/repos/{{repo}}/releases/latest",
 })
 _DOWNLOAD_TEMPLATES = MappingProxyType({
+    "dotnet": "https://builds.dotnet.microsoft.com/dotnet/Sdk/{tag}/{name}",
     "github": f"{WEB_BASE}/{{repo}}/releases/download/{{tag}}/{{name}}",
     "codeberg": f"{CODEBERG_WEB_BASE}/{{repo}}/releases/download/{{tag}}/{{name}}",
     "gitlab": f"{GITLAB_WEB_BASE}/{{repo}}/-/releases/{{tag}}/downloads/{{name}}",
@@ -192,6 +193,8 @@ def parse_asset_digest(asset: object) -> str:
 
 def release_download_url(repo: str, tag: str, name: str, *, source: str = "github") -> str:
     """Build the canonical download URL for one release asset."""
+    if source == "dotnet":
+        tag = tag.removeprefix("v")
     return _source_url(_DOWNLOAD_TEMPLATES, source, repo=repo, tag=tag, name=name)
 
 

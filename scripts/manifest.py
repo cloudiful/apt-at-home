@@ -30,10 +30,13 @@ from .catalog import (
     asset_name,
     binary_dir_for,
     binary_name,
+    canonical_license_source_for,
     canonical_source_for,
     check_known_names,
     check_relations,
     debian_revision_for,
+    depends_for,
+    dotnet_channel,
     extra_license_urls_for,
     legacy_asset_name,
     license_path_for,
@@ -434,6 +437,16 @@ def _parse_manifest(
             seen.add(key)
         packages.append(pkg)
     check_known_names([pkg.name for pkg in packages])
+    by_name = {pkg.name: pkg for pkg in packages}
+    if default := by_name.get("dotnet"):
+        channel = dotnet_channel(default.name, default.version)
+        sdk = by_name.get(f"dotnet-sdk-{channel}")
+        if not sdk or sdk.version != default.version:
+            raise ValueError(f"dotnet requires a matching dotnet-sdk-{channel} package")
+        if any(
+            sdk.targets[arch].sha256 != target.sha256 for arch, target in default.targets.items()
+        ):
+            raise ValueError("dotnet and its matching SDK have different archive digests")
     return Manifest(
         maintainer=maintainer,
         section=section,
@@ -490,6 +503,8 @@ def _check_target_url(
     if source == "gitlab":
         if not _GITLAB_URL.match(url):
             raise ValueError(f"invalid pinned URL for {name} {arch}: {url}")
+    elif source == "dotnet":
+        dotnet_channel(name, version)
     elif not _URL.match(url):
         raise ValueError(f"invalid pinned URL for {name} {arch}: {url}")
     expected = release_download_url(
@@ -600,14 +615,14 @@ def _check_license_url(name: str, version: str, url: str) -> str:
     The URL is bound to the reviewed project, tag, and license path, so a
     swapped host, project, or tag can never claim to be this release's license.
     """
-    if name not in KNOWN_PACKAGES or source_for(name) != "gitlab":
+    if name not in KNOWN_PACKAGES or source_for(name) not in ("gitlab", "dotnet"):
         return url
     _, repo = canonical_source_for(name, version)
     expected = license_url(
         repo,
         tag_for(name, version),
         license_path_for(name),
-        source="gitlab",
+        source=canonical_license_source_for(name, version),
     )
     if url != expected:
         raise ValueError(
@@ -683,7 +698,10 @@ def parse_package(raw: object, *, allow_legacy_payload: bool = False) -> Package
         if not _BINARY.fullmatch(binary):
             raise ValueError(f"invalid binary name for {name} {arch}")
         depends = str(target_raw.get("depends", "") or "")
-        if name in ARTCRAFT_RECIPES or name in ("prompt-ferry", "opencode-desktop", "ghostty"):
+        if bundle_type == "dotnet":
+            if binary != binary_name(name) or depends != depends_for(name, arch, version):
+                raise ValueError(f"{name} {arch} does not match the reviewed .NET recipe")
+        elif name in ARTCRAFT_RECIPES or name in ("prompt-ferry", "opencode-desktop", "ghostty"):
             recipe = RECIPES[name]
             if (
                 arch not in recipe.arches or depends != recipe.depends[arch] or binary != recipe.binary
@@ -715,6 +733,9 @@ def parse_package(raw: object, *, allow_legacy_payload: bool = False) -> Package
         )
     conflicts = check_relations(f"conflicts for {name}", str(raw.get("conflicts", "") or ""))
     replaces = check_relations(f"replaces for {name}", str(raw.get("replaces", "") or ""))
+    if name in RECIPES and RECIPES[name].source == "dotnet":
+        if conflicts != RECIPES[name].conflicts or replaces or raw["license"] != RECIPES[name].license_id:
+            raise ValueError(f"{name} has unreviewed relations or license")
     if name == "opencode-desktop" and (conflicts or replaces):
         raise ValueError("opencode-desktop must not conflict with or replace other packages")
     published_at = ""

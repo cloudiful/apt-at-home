@@ -27,6 +27,7 @@ from .catalog import (
     conflicts_for,
     debian_revision_for,
     depends_for,
+    dotnet_channel,
     expected_license_for,
     install_tree_for,
     official_deb_for,
@@ -38,6 +39,7 @@ from .manifest import (
     effective_debian_revision,
     parse_baseline_manifest,
     parse_manifest,
+    parse_package,
 )
 from .upstream import Candidate
 from .upstream_assets import version_key
@@ -72,6 +74,9 @@ class _CandidateBlocked(ValueError):
 def _validated_rebuilt(name: str, entry: dict[str, object], *, catalog: Manifest) -> None:
     """Re-validate a candidate-derived package entry before accepting it."""
     try:
+        if name == "dotnet":
+            parse_package(entry)
+            return
         parse_manifest(
             {
                 "maintainer": catalog.maintainer,
@@ -198,7 +203,7 @@ def _target_for(
         "sha256": override["sha256"],
         **_payload_source(name, version, arch),
         "binary": binary_name(name),
-        "depends": depends_for(name, arch),
+        "depends": depends_for(name, arch, version),
     }
     if official_deb_for(name, arch):
         target["official_deb"] = True
@@ -631,6 +636,22 @@ def build_plan(
                 # the exact original baseline entry, never a partially updated one.
                 restore(entry, name)
                 deferred.append(Deferred(name, exc.stage, str(exc), current))
+        if deferred and "dotnet" in baseline_names:
+            planned = {str(entry["name"]): entry for entry in entries}
+            retained = {item.name for item in deferred}
+            target = dotnet_channel("dotnet", str(planned["dotnet"]["version"]))
+            published = dotnet_channel("dotnet", versions["dotnet"])
+            for name, partner in (
+                ("dotnet", f"dotnet-sdk-{target}"),
+                (f"dotnet-sdk-{published}", "dotnet"),
+            ):
+                if partner in retained and name in changed:
+                    restore(planned[name], name)
+                    changed.remove(name)
+                    retained.add(name)
+                    deferred.append(Deferred(
+                        name, "candidate", f"matching {partner} was deferred", versions[name]
+                    ))
         return changed, versions, deferred
 
     deferred_names: set[str] = set()

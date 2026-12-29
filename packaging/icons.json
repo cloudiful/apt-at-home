@@ -10,6 +10,8 @@
   "craft-anything": "artcraft",
   "deckcraft": "artcraft",
   "designcraft": "artcraft",
+  "dotnet": "https://raw.githubusercontent.com/dotnet/brand/HEAD/logo/dotnet-logo.png",
+  "dotnet-sdk-10.0": "https://raw.githubusercontent.com/dotnet/brand/HEAD/logo/dotnet-logo.png",
   "effectcraft": "artcraft",
   "fd-find": "https://raw.githubusercontent.com/sharkdp/fd/HEAD/doc/logo.svg",
   "figcraft": "artcraft",

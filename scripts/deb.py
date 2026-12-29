@@ -11,6 +11,7 @@ from collections.abc import Mapping
 from pathlib import Path
 
 from .archive_tree import TreeInventory
+from .catalog import dotnet_channel, max_archive_bytes_for
 from .common import require_tool
 from .manifest import Manifest, Package, debian_version
 from .package_binaries import stage_binaries
@@ -55,6 +56,8 @@ def debian_control(pkg: Package, arch: str, manifest: Manifest, installed_size_k
         ("Replaces", pkg.replaces),
     )
     relation_fields = "".join(f"{field}: {value}\n" for field, value in relations if value)
+    if pkg.targets[arch].bundle_type == "dotnet" and pkg.name != "dotnet":
+        relation_fields += f"Provides: apt-at-home-{pkg.name} (= {pkg.version})\n"
     if pkg.name == "ghostty":
         relation_fields += "Provides: x-terminal-emulator\n"
     return (
@@ -113,6 +116,62 @@ def finalize_package_stage(
     )
     _apply_deterministic_modes(stage, keep_executables=keep_executables)
     _clamp_mtimes(stage, SOURCE_DATE_EPOCH)
+
+
+def _extract_dotnet(archive: Path, root: Path, pkg: Package) -> None:
+    if archive.stat().st_size > max_archive_bytes_for(pkg.name):
+        raise ValueError("oversized .NET SDK archive")
+    seen = set()
+    total = 0
+    with tarfile.open(archive, "r:gz") as bundle:
+        for item in bundle:
+            name = item.name.removeprefix("./")
+            if (
+                name in seen or len(seen) >= 16000 or len(name) > 1024 or name.count("/") > 48
+                or item.offset_data > 1100 * 1024 * 1024
+                or "\\" in name or not name.isprintable()
+                or (name != "." and any(part in ("", ".", "..") for part in name.split("/")))
+                or item.type not in (tarfile.DIRTYPE, tarfile.REGTYPE, tarfile.AREGTYPE)
+                or item.issparse() or item.size < 0 or item.size > 128 * 1024 * 1024
+                or (item.isdir() and item.size) or (name == "." and not item.isdir())
+            ):
+                raise ValueError(f"invalid .NET SDK archive member: {name!r}")
+            seen.add(name)
+            total += item.size
+            if total > 1024 * 1024 * 1024:
+                raise ValueError("oversized .NET SDK payload")
+            path = root / name
+            if item.isdir():
+                path.mkdir(parents=True, exist_ok=True)
+                continue
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with bundle.extractfile(item) as source, path.open("xb") as dest:
+                shutil.copyfileobj(source, dest)
+            path.chmod(0o755 if item.mode & 0o111 else 0o644)
+
+
+def stage_dotnet(pkg: Package, arch: str, manifest: Manifest, archive: Path, stage_root: Path) -> Path:
+    channel = dotnet_channel(pkg.name, pkg.version)
+    stage = stage_root / f"{pkg.name}_{arch}"
+    commands = stage / "usr/bin"
+    commands.mkdir(parents=True)
+    command = commands / pkg.targets[arch].binary
+    if pkg.name == "dotnet":
+        command.symlink_to(f"dotnet-{channel}")
+    else:
+        root = stage / "usr/lib/apt-at-home/dotnet" / channel
+        _extract_dotnet(archive, root, pkg)
+        command.symlink_to(f"../lib/apt-at-home/dotnet/{channel}/dotnet")
+        if not command.is_file() or not os.access(command, os.X_OK):
+            raise ValueError(f"{pkg.name} has no executable .NET host")
+        for required in ("LICENSE.txt", "ThirdPartyNotices.txt", f"sdk/{pkg.version}/dotnet.dll"):
+            if not (root / required).is_file():
+                raise ValueError(f"{pkg.name} is missing {required}")
+    finalize_package_stage(
+        stage=stage, pkg=pkg, arch=arch, manifest=manifest,
+        license_bodies=license_texts_for(pkg), keep_executables=True,
+    )
+    return stage
 
 
 def stage_package(

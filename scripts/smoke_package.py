@@ -12,7 +12,7 @@ import struct
 import subprocess
 from pathlib import Path
 
-from .catalog import binary_name, depends_for
+from .catalog import binary_name, depends_for, dotnet_channel
 from .manifest import Manifest, Package, deb_filename, debian_version
 from .package_licenses import copyright_text, license_texts_for
 from .smoke_commands import binaries_for_target
@@ -92,7 +92,7 @@ def check_package(pkg: Package, arch: str, *, manifest: Manifest, pool: Path) ->
             raise SmokeError(
                 f"{deb.name} declares {key}: {fields.get(key)!r}, expected {value!r}"
             )
-    declared_depends = depends_for(pkg.name, arch)
+    declared_depends = depends_for(pkg.name, arch, pkg.version)
     if fields.get("Depends", "") != declared_depends:
         raise SmokeError(
             f"{deb.name} declares Depends: {fields.get('Depends', '')!r}, "
@@ -100,6 +100,13 @@ def check_package(pkg: Package, arch: str, *, manifest: Manifest, pool: Path) ->
         )
 
     expected_binary(pkg)
+    if pkg.targets[arch].bundle_type == "dotnet":
+        provides = "" if pkg.name == "dotnet" else f"apt-at-home-{pkg.name} (= {pkg.version})"
+        if (fields.get("Provides", ""), fields.get("Conflicts", ""), fields.get("Replaces", "")) != (
+            provides, pkg.conflicts, ""
+        ):
+            raise SmokeError(f"{deb.name}: unexpected .NET relations")
+        return [f"{deb.name}: verified .NET package relations"]
     binaries = binaries_for_target(pkg.targets[arch])
     listing = subprocess.run(
         ["dpkg-deb", "-c", str(deb)], text=True,
@@ -129,6 +136,46 @@ def check_package(pkg: Package, arch: str, *, manifest: Manifest, pool: Path) ->
         f"{deb.name}: {expected_fields['Package']} {expected_fields['Version']} {arch} "
         f"installs {', '.join('/usr/bin/' + binary for binary in binaries)}"
     ]
+
+
+def check_dotnet(pkg: Package, arch: str, prefix: Path, *, installed: bool = False) -> list[str]:
+    channel = dotnet_channel(pkg.name, pkg.version)
+    command = prefix / "usr/bin" / expected_binary(pkg)
+    sdk = prefix / "usr/lib/apt-at-home/dotnet" / channel
+    private = f"../lib/apt-at-home/dotnet/{channel}/dotnet"
+    default = pkg.name == "dotnet"
+    target = f"dotnet-{channel}" if default else private
+    if not command.is_symlink() or str(command.readlink()) != target:
+        raise SmokeError(f"{command} must link to {target}")
+    if not installed:
+        docs = prefix / "usr/share/doc" / pkg.name
+        for path in prefix.rglob("*"):
+            if path == command or (path.is_dir() and not path.is_symlink()):
+                continue
+            if path.is_symlink() or not path.is_file() or not (
+                path.parent == docs or (not default and path.is_relative_to(sdk))
+            ):
+                raise SmokeError(f"unexpected .NET package file: {path}")
+    if default:
+        if installed:
+            versioned = command.parent / target
+            if not versioned.is_symlink() or str(versioned.readlink()) != private:
+                raise SmokeError(f"unexpected .NET SDK link: {versioned}")
+            check_elf(pkg, arch, command)
+    else:
+        for relative in ("LICENSE.txt", "ThirdPartyNotices.txt", f"sdk/{pkg.version}/dotnet.dll"):
+            path = sdk / relative
+            if not path.is_file() or not path.stat().st_size:
+                raise SmokeError(f"missing .NET SDK file: {path}")
+        if not (sdk / "dotnet").stat().st_mode & 0o111:
+            raise SmokeError("non-executable .NET host")
+        check_elf(pkg, arch, sdk / "dotnet")
+        for pattern in ("host/fxr/*/libhostfxr.so", "shared/Microsoft.NETCore.App/*/libcoreclr.so"):
+            paths = list(sdk.glob(pattern))
+            if len(paths) != 1 or not paths[0].parent.name.startswith(channel + "."):
+                raise SmokeError(f"missing or ambiguous .NET runtime: {pattern}")
+            check_elf(pkg, arch, paths[0])
+    return [f"{pkg.name} {arch}: verified {command.name} -> {target}"]
 
 
 def check_copyright(pkg: Package, package_root: Path) -> None:

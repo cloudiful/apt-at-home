@@ -8,6 +8,57 @@
   "checksum_provenance": "Archive SHA256 verified by direct download against GitHub API digests. Zellij upstream .sha256sum files cover the inner binary (target/<triple>/release/zellij), not the tarball; starship .tar.gz.sha256 files cover the tarball and match the API digests. The forgejo-cli archives are the personal-use fork's GitHub release assets, pinned by the sha256 digest that release publishes for each of them. OpenCode publishes through the npm registry, which carries a sha512 subresource-integrity digest for every package version: each platform archive is verified in full against that digest before its SHA256 is computed and pinned, and registry signature blobs are not treated as verified authenticity. GitLab publishes an unsigned checksums.txt beside each release: the glab archive digests are read from that file, so they trust GitLab's TLS transport and repository integrity rather than a cryptographic signature.",
   "packages": [
     {
+      "name": "dotnet",
+      "version": "10.0.405",
+      "homepage": "https://dotnet.microsoft.com/",
+      "description": "Default Microsoft .NET LTS SDK command",
+      "license": "MIT",
+      "copyright": "Copyright (c) .NET Foundation and Contributors",
+      "license_url": "https://raw.githubusercontent.com/dotnet/sdk/v10.0.405/LICENSE.TXT",
+      "conflicts": "dotnet-host",
+      "targets": {
+        "amd64": {
+          "url": "https://builds.dotnet.microsoft.com/dotnet/Sdk/10.0.405/dotnet-sdk-10.0.405-linux-x64.tar.gz",
+          "sha256": "503f51433c556f1e9c7dacfd2f30d0c77fa4a4d0d9fb0d80859255a15f7fd56f",
+          "archive_member": "dotnet",
+          "binary": "dotnet",
+          "depends": "dotnet-sdk-10.0, apt-at-home-dotnet-sdk-10.0 (>= 10.0.405)"
+        },
+        "arm64": {
+          "url": "https://builds.dotnet.microsoft.com/dotnet/Sdk/10.0.405/dotnet-sdk-10.0.405-linux-arm64.tar.gz",
+          "sha256": "3b0d8c79e3d1344218bc998a5e6bef2024a6d033826d246911a23d810097af69",
+          "archive_member": "dotnet",
+          "binary": "dotnet",
+          "depends": "dotnet-sdk-10.0, apt-at-home-dotnet-sdk-10.0 (>= 10.0.405)"
+        }
+      }
+    },
+    {
+      "name": "dotnet-sdk-10.0",
+      "version": "10.0.405",
+      "homepage": "https://dotnet.microsoft.com/",
+      "description": "Microsoft .NET 10.0 SDK and runtime",
+      "license": "MIT",
+      "copyright": "Copyright (c) .NET Foundation and Contributors",
+      "license_url": "https://raw.githubusercontent.com/dotnet/sdk/v10.0.405/LICENSE.TXT",
+      "targets": {
+        "amd64": {
+          "url": "https://builds.dotnet.microsoft.com/dotnet/Sdk/10.0.405/dotnet-sdk-10.0.405-linux-x64.tar.gz",
+          "sha256": "503f51433c556f1e9c7dacfd2f30d0c77fa4a4d0d9fb0d80859255a15f7fd56f",
+          "archive_member": "dotnet",
+          "binary": "dotnet-10.0",
+          "depends": "ca-certificates, libc6 (>= 2.34), libgcc-s1, libgssapi-krb5-2, libicu76 | libicu72, libssl3t64 | libssl3, libstdc++6, zlib1g"
+        },
+        "arm64": {
+          "url": "https://builds.dotnet.microsoft.com/dotnet/Sdk/10.0.405/dotnet-sdk-10.0.405-linux-arm64.tar.gz",
+          "sha256": "3b0d8c79e3d1344218bc998a5e6bef2024a6d033826d246911a23d810097af69",
+          "archive_member": "dotnet",
+          "binary": "dotnet-10.0",
+          "depends": "ca-certificates, libc6 (>= 2.34), libgcc-s1, libgssapi-krb5-2, libicu76 | libicu72, libssl3t64 | libssl3, libstdc++6, zlib1g"
+        }
+      }
+    },
+    {
       "name": "zellij",
       "version": "0.45.1",
       "homepage": "https://github.com/zellij-org/zellij",

@@ -37,6 +37,7 @@ from .smoke_package import (
     MAX_BINARY_BYTES,
     SmokeError,
     check_copyright,
+    check_dotnet,
     check_elf,
     check_package,
     control_fields,
@@ -85,6 +86,8 @@ def _extract(deb: Path, destination: Path) -> Path:
 def check_bundle_payload(pkg: Package, arch: str, package_root: Path) -> list[str]:
     """Dispatch one installed bundle payload to its own reviewed checker."""
     bundle_type = pkg.targets[arch].bundle_type
+    if bundle_type == "dotnet":
+        return check_dotnet(pkg, arch, package_root)
     if bundle_type == KANDEV_BUNDLE_TYPE:
         return check_kandev_bundle_payload(pkg, arch, package_root)
     if bundle_type == PI_BUNDLE_TYPE:
@@ -125,6 +128,8 @@ def check_pool(manifest: Manifest, pool: Path, arches: tuple[str, ...]) -> list[
                     continue
                 findings.extend(check_package(pkg, arch, manifest=manifest, pool=pool))
                 check_copyright(pkg, extracted)
+                if pkg.targets[arch].bundle_type == "dotnet":
+                    check_scripts(deb, {})
                 if pkg.name == "ghostty":
                     check_scripts(deb, SCRIPT_HASHES)
                     check_ghostty(pkg, arch, extracted)

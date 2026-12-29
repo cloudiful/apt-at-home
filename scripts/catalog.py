@@ -520,8 +520,23 @@ def license_path_for(package_name: str) -> str:
     return recipe_for(package_name).license_path
 
 
-def depends_for(package_name: str, arch: str) -> str:
+def dotnet_channel(package_name: str, version: str) -> str:
+    channel, _, patch = version.rpartition(".")
+    sdk = f"dotnet-sdk-{channel}"
+    if (
+        sdk not in KNOWN_PACKAGES or package_name not in ("dotnet", sdk)
+        or not re.fullmatch(r"[1-9][0-9]*", patch)
+    ):
+        raise ValueError(f"unreviewed .NET SDK for {package_name}: {version}")
+    return channel
+
+
+def depends_for(package_name: str, arch: str, version: str = "") -> str:
     """Return the declared runtime dependencies for one architecture, if any."""
+    if package_name == "dotnet":
+        _arch(arch)
+        channel = dotnet_channel(package_name, version)
+        return f"dotnet-sdk-{channel}, apt-at-home-dotnet-sdk-{channel} (>= {version})"
     return recipe_for(package_name).depends.get(_arch(arch), "")
 
 
