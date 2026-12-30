@@ -369,6 +369,17 @@ def _is_reviewed_legacy_package(
             and not target.additional_binaries and target.depends == RECIPES["bun"].depends[arch]
             for arch, target in pkg.targets.items()
         )
+    if pkg.name == "dotnet":
+        if set(pkg.targets) != set(arches_for("dotnet")) or version_key(pkg.version) > version_key("10.0.405"):
+            return False
+        return all(
+            target.bundle_type == "dotnet" and target.binary == "dotnet"
+            and target.archive_member == archive_member("dotnet", pkg.version, arch)
+            and not target.additional_binaries and not target.install_tree
+            and not target.official_deb
+            and target.depends == depends_for("dotnet", arch, pkg.version)
+            for arch, target in pkg.targets.items()
+        )
     return _has_legacy_payload(pkg)
 
 

@@ -117,6 +117,7 @@ def make_cli_recipes(recipe_type: type[Recipe]) -> dict[str, Recipe]:
             binary=f"dotnet-{channel}" if channel else "dotnet", triples=_DOTNET_ARCHES,
             depends=MappingProxyType(dict.fromkeys(_DOTNET_ARCHES, _DOTNET_DEPENDS if channel else "")),
             conflicts="" if channel else "dotnet-host", bundle_type="dotnet",
+            debian_revision="" if channel else "-2",
             max_archive_bytes=320 * 1024 * 1024,
         )
     return {
