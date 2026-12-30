@@ -29,7 +29,7 @@ _NO_ASSETS: Mapping[str, str] = MappingProxyType({})
 # The upstream hosts a reviewed recipe may be fetched from. The set is closed:
 # a source nobody reviewed fails closed instead of building a URL for a host
 # this repository never vetted.
-SOURCES = ("github", "codeberg", "npm", "gitlab")
+SOURCES = ("github", "codeberg", "npm", "gitlab", "dotnet")
 
 # The hosts whose raw license text a reviewed recipe may name. A license
 # override may only point at one of them, never at a new origin.

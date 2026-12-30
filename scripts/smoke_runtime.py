@@ -23,7 +23,7 @@ from .smoke_commands import (
     check_probe_output,
     extra_command_probes,
 )
-from .smoke_package import SmokeError, check_elf, expected_binary
+from .smoke_package import SmokeError, check_dotnet, check_elf, expected_binary
 from .kandev_bundle import BUNDLE_TYPE as KANDEV_BUNDLE_TYPE
 from .kandev_smoke import (
     check_bundle_payload as check_kandev_bundle_payload,
@@ -100,6 +100,8 @@ def _check_bundle_payload(pkg: Package, arch: str, prefix: Path) -> None:
     bundle_type = pkg.targets[arch].bundle_type
     if bundle_type == KANDEV_BUNDLE_TYPE:
         check_kandev_bundle_payload(pkg, arch, prefix)
+    elif bundle_type == "dotnet":
+        check_dotnet(pkg, arch, prefix, installed=True)
     elif bundle_type == PI_BUNDLE_TYPE:
         check_pi_bundle_payload(pkg, arch, prefix)
     else:
@@ -112,6 +114,9 @@ def _check_bundle_version(pkg: Package, arch: str, output: str) -> None:
     bundle_type = pkg.targets[arch].bundle_type
     if bundle_type == KANDEV_BUNDLE_TYPE:
         check_kandev_version_output(pkg, output)
+    elif bundle_type == "dotnet":
+        if output.strip() != pkg.version:
+            raise SmokeError(f"{pkg.name} returned unexpected SDK version: {output!r}")
     elif bundle_type == PI_BUNDLE_TYPE:
         check_pi_version_output(pkg, output)
     else:

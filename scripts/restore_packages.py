@@ -101,7 +101,9 @@ def restore_pool(release: TrustedRelease, source: Source, output_root: Path) -> 
     for entry in pool_entries(release):
         name = entry.name.partition("_")[0]
         limit = MAX_DEB_BYTES
-        if name in ARTCRAFT_RECIPES or name == "opencode-desktop":
+        if name in ARTCRAFT_RECIPES or name == "opencode-desktop" or (
+            name in RECIPES and RECIPES[name].source == "dotnet" and name != "dotnet"
+        ):
             limit = RECIPES[name].max_archive_bytes
         if entry.size > limit:
             raise ValueError(

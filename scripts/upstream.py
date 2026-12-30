@@ -20,11 +20,14 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass
+from datetime import date, datetime, timezone
 from typing import Protocol
 
 from .catalog import (
     arches_for,
+    dotnet_channel,
     exact_tag_release_for,
+    recipe_for,
     fork_label_for,
     max_archive_bytes_for,
     npm_package_for,
@@ -431,6 +434,75 @@ def _latest_npm_release(client: HttpClient, package_name: str, repo: str) -> Dis
     )
 
 
+def _dotnet_lts(entry: object) -> bool:
+    return (
+        isinstance(entry, dict) and entry.get("release-type") == "lts"
+        and entry.get("support-phase") in ("active", "maintenance")
+        and (
+            not entry.get("eol-date")
+            or date.fromisoformat(str(entry["eol-date"])) >= datetime.now(timezone.utc).date()
+        )
+        and bool(re.fullmatch(r"[1-9][0-9]*\.0", str(entry.get("channel-version"))))
+        and bool(re.fullmatch(r"[1-9][0-9]*\.0\.[1-9][0-9]*", str(entry.get("latest-sdk"))))
+        and entry["latest-sdk"].rpartition(".")[0] == entry["channel-version"]
+    )
+
+
+def _latest_dotnet_release(client: HttpClient, package_name: str, repo: str) -> DiscoveredRelease:
+    base = "https://builds.dotnet.microsoft.com/dotnet/release-metadata"
+    index = client.get_json(f"{base}/releases-index.json")
+    if not isinstance(index, dict) or not isinstance(index.get("releases-index"), list):
+        raise ValueError("invalid .NET releases index")
+    supported = [
+        entry for entry in index["releases-index"] if _dotnet_lts(entry)
+        and package_name in ("dotnet", f"dotnet-sdk-{entry['channel-version']}")
+    ]
+    if not supported:
+        raise ValueError(f"no supported stable LTS channel for {package_name}")
+    entry = max(supported, key=lambda item: version_key(item["latest-sdk"]))
+    version = entry["latest-sdk"]
+    channel = dotnet_channel(package_name, version)
+    url = f"{base}/{channel}/releases.json"
+    if entry.get("releases.json") != url:
+        raise ValueError(f"unexpected metadata URL for .NET {channel}")
+    metadata = client.get_json(url, max_bytes=16 * 1024 * 1024)
+    if (
+        not isinstance(metadata, dict) or not _dotnet_lts(metadata)
+        or metadata["latest-sdk"] != version or not isinstance(metadata.get("releases"), list)
+    ):
+        raise ValueError(f"inconsistent .NET {channel} release metadata")
+    matches = [
+        release["sdk"] for release in metadata.get("releases", [])
+        if isinstance(release, dict) and isinstance(release.get("sdk"), dict)
+        and release["sdk"].get("version") == version
+    ]
+    if len(matches) != 1 or not isinstance(matches[0].get("files"), list):
+        raise ValueError(f"missing or ambiguous SDK release {version}")
+    tag = tag_for(package_name, version)
+    assets = {}
+    for arch in arches_for(package_name):
+        rid = f"linux-{recipe_for(package_name).triples[arch]}"
+        files = [
+            item for item in matches[0]["files"]
+            if isinstance(item, dict) and item.get("rid") == rid
+        ]
+        if (
+            len(files) != 1 or not isinstance(files[0].get("hash"), str)
+            or not re.fullmatch(r"[0-9a-fA-F]{128}", files[0]["hash"])
+        ):
+            raise ValueError(f"missing or ambiguous .NET {version} asset or digest for {rid}")
+        name = asset_name(package_name, version, arch)
+        url = check_official_asset_url(
+            files[0].get("url"), repo=repo, tag=tag, name=name, source="dotnet"
+        )
+        data = client.get_bytes(url, max_bytes=max_archive_bytes_for(package_name))
+        if hashlib.sha512(data).hexdigest() != files[0]["hash"].lower():
+            raise ValueError(f"SHA512 mismatch for {name}")
+        assets[arch] = ReleaseAsset(name, url, hashlib.sha256(data).hexdigest())
+        del data
+    return DiscoveredRelease(repo, tag, assets)
+
+
 def latest_release(client: HttpClient, package_name: str) -> DiscoveredRelease:
     """Return the latest stable release with its publication instant.
 
@@ -445,6 +517,8 @@ def latest_release(client: HttpClient, package_name: str) -> DiscoveredRelease:
     """
     repo = repo_of(package_name)
     source = source_for(package_name)
+    if source == "dotnet":
+        return _latest_dotnet_release(client, package_name, repo)
     if source == "npm":
         return _latest_npm_release(client, package_name, repo)
     if source == "gitlab":

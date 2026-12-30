@@ -98,8 +98,29 @@ _DESKTOP_DEPENDS = (
 )
 
 
+DOTNET_CHANNELS = ("10.0",)
+_DOTNET_ARCHES = MappingProxyType({"amd64": "x64", "arm64": "arm64"})
+_DOTNET_DEPENDS = (
+    "ca-certificates, libc6 (>= 2.34), libgcc-s1, libgssapi-krb5-2, "
+    "libicu76 | libicu72, libssl3t64 | libssl3, libstdc++6, zlib1g"
+)
+
+
 def make_cli_recipes(recipe_type: type[Recipe]) -> dict[str, Recipe]:
+    dotnet = {}
+    for channel in ("", *DOTNET_CHANNELS):
+        name = f"dotnet-sdk-{channel}" if channel else "dotnet"
+        dotnet[name] = recipe_type(
+            name=name, upstream="dotnet-sdk", repo="dotnet/sdk", tag_prefix="v",
+            source="dotnet", license_source="github", license_id="MIT", license_path="LICENSE.TXT",
+            asset="dotnet-sdk-{version}-linux-{triple}.tar.gz", member="dotnet",
+            binary=f"dotnet-{channel}" if channel else "dotnet", triples=_DOTNET_ARCHES,
+            depends=MappingProxyType(dict.fromkeys(_DOTNET_ARCHES, _DOTNET_DEPENDS if channel else "")),
+            conflicts="" if channel else "dotnet-host", bundle_type="dotnet",
+            max_archive_bytes=320 * 1024 * 1024,
+        )
     return {
+        **dotnet,
         "bottom": recipe_type(
             name="bottom",
             upstream="bottom",

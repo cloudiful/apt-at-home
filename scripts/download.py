@@ -55,7 +55,7 @@ def _open(url: str, timeout: int):
     """
     request = urllib.request.Request(url, headers={"User-Agent": "apt-at-home/1.0"})
     parts = urllib.parse.urlsplit(url)
-    if (parts.hostname or "").lower() != NPM_REGISTRY_HOST:
+    if (parts.hostname or "").lower() not in (NPM_REGISTRY_HOST, "builds.dotnet.microsoft.com"):
         return urllib.request.urlopen(request, timeout=timeout)
     # Imported here because the redirect policy lives in the discovery module,
     # which reads this one.
