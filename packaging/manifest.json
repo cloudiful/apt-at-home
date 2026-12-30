@@ -10,6 +10,7 @@
     {
       "name": "dotnet",
       "version": "10.0.405",
+      "debian_revision": "-2",
       "homepage": "https://dotnet.microsoft.com/",
       "description": "Default Microsoft .NET LTS SDK command",
       "license": "MIT",

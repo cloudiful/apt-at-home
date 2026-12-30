@@ -11,9 +11,9 @@ from collections.abc import Mapping
 from pathlib import Path
 
 from .archive_tree import TreeInventory
-from .catalog import dotnet_channel, max_archive_bytes_for
+from .catalog import dotnet_channel, dotnet_install_location, max_archive_bytes_for
 from .common import require_tool
-from .manifest import Manifest, Package, debian_version
+from .manifest import Manifest, Package, debian_version, effective_debian_revision
 from .package_binaries import stage_binaries
 from .package_licenses import copyright_text, license_texts_for
 from .package_tree import install_tree
@@ -39,7 +39,7 @@ def check_scripts(deb: Path, hashes: Mapping[str, str], destination: Path | None
             if name == "control":
                 continue
             body = archive.extractfile(item).read()
-            mode = 0o644 if name == "triggers" else 0o755
+            mode = 0o644 if name in ("triggers", "conffiles") else 0o755
             if item.mode != mode or hashlib.sha256(body).hexdigest() != hashes[name]:
                 raise ValueError(f"{deb.name}: unreviewed {name} script")
             if destination is not None:
@@ -158,6 +158,16 @@ def stage_dotnet(pkg: Package, arch: str, manifest: Manifest, archive: Path, sta
     command = commands / pkg.targets[arch].binary
     if pkg.name == "dotnet":
         command.symlink_to(f"dotnet-{channel}")
+        if effective_debian_revision(pkg, manifest) != "-1":
+            location = dotnet_install_location(arch)
+            registration = stage / Path(location.removeprefix("/"))
+            registration.parent.mkdir(parents=True, exist_ok=True)
+            registration.write_text(
+                f"/usr/lib/apt-at-home/dotnet/{channel}\n", encoding="utf-8"
+            )
+            debian_dir = stage / "DEBIAN"
+            debian_dir.mkdir(parents=True, exist_ok=True)
+            (debian_dir / "conffiles").write_text(f"{location}\n", encoding="utf-8")
     else:
         root = stage / "usr/lib/apt-at-home/dotnet" / channel
         _extract_dotnet(archive, root, pkg)

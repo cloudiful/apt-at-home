@@ -12,7 +12,7 @@ import struct
 import subprocess
 from pathlib import Path
 
-from .catalog import binary_name, depends_for, dotnet_channel
+from .catalog import binary_name, depends_for, dotnet_channel, dotnet_install_location
 from .manifest import Manifest, Package, deb_filename, debian_version
 from .package_licenses import copyright_text, license_texts_for
 from .smoke_commands import binaries_for_target
@@ -147,15 +147,61 @@ def check_dotnet(pkg: Package, arch: str, prefix: Path, *, installed: bool = Fal
     target = f"dotnet-{channel}" if default else private
     if not command.is_symlink() or str(command.readlink()) != target:
         raise SmokeError(f"{command} must link to {target}")
+    location = dotnet_install_location(arch)
+    other_location = dotnet_install_location("arm64" if arch == "amd64" else "amd64")
+    registration = prefix / Path(location.removeprefix("/"))
+    other_registration = prefix / Path(other_location.removeprefix("/"))
+    expected_registration = f"/usr/lib/apt-at-home/dotnet/{channel}\n".encode()
+    registered = default and pkg.debian_revision not in ("", "-1")
     if not installed:
         docs = prefix / "usr/share/doc" / pkg.name
         for path in prefix.rglob("*"):
             if path == command or (path.is_dir() and not path.is_symlink()):
                 continue
             if path.is_symlink() or not path.is_file() or not (
-                path.parent == docs or (not default and path.is_relative_to(sdk))
+                path.parent == docs
+                or (not default and path.is_relative_to(sdk))
+                or (registered and path == registration)
             ):
                 raise SmokeError(f"unexpected .NET package file: {path}")
+    if registered:
+        if registration.is_symlink() or not registration.is_file():
+            raise SmokeError(f"missing .NET install location registration: {registration}")
+        if registration.stat().st_mode & 0o777 != 0o644:
+            raise SmokeError(
+                f".NET install location registration has unexpected mode: {registration}"
+            )
+        if registration.read_bytes() != expected_registration:
+            raise SmokeError(
+                f".NET install location registration does not match "
+                f"{expected_registration!r}: {registration}"
+            )
+        if other_registration.is_symlink() or other_registration.exists():
+            raise SmokeError(
+                f"unexpected .NET install location registration for another "
+                f"architecture: {other_registration}"
+            )
+    elif not installed and (
+        registration.is_symlink() or registration.exists()
+        or other_registration.is_symlink() or other_registration.exists()
+    ):
+        raise SmokeError(
+            f"{pkg.name} must not ship an install location registration"
+        )
+    if installed and prefix == Path("/"):
+        proc = subprocess.run(
+            ["dpkg-query", "-W", "-f=${Conffiles}", pkg.name], text=True,
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False,
+        )
+        if proc.returncode != 0:
+            raise SmokeError(f"dpkg-query for {pkg.name} failed: {proc.stderr.strip()}")
+        declared = {
+            line.split()[0] for line in proc.stdout.splitlines() if line.split()
+        }
+        if registered and location not in declared:
+            raise SmokeError(f"{pkg.name} does not declare {location} as a conffile")
+        if not registered and location in declared:
+            raise SmokeError(f"{pkg.name} must not declare {location} as a conffile")
     if default:
         if installed:
             versioned = command.parent / target

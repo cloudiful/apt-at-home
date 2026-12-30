@@ -25,8 +25,16 @@ import tempfile
 from pathlib import Path
 
 from .artcraft_package import check_artcraft_deb
-from .common import require_tool, sha256_file
-from .manifest import Manifest, Package, deb_filename, expected_debs, load_manifest
+from .catalog import dotnet_install_location
+from .common import require_tool, sha256_bytes, sha256_file
+from .manifest import (
+    Manifest,
+    Package,
+    deb_filename,
+    effective_debian_revision,
+    expected_debs,
+    load_manifest,
+)
 from .recipes import ARTCRAFT_RECIPES
 from .deb import check_scripts
 from .ghostty_package import check_ghostty, SCRIPT_HASHES
@@ -129,7 +137,14 @@ def check_pool(manifest: Manifest, pool: Path, arches: tuple[str, ...]) -> list[
                 findings.extend(check_package(pkg, arch, manifest=manifest, pool=pool))
                 check_copyright(pkg, extracted)
                 if pkg.targets[arch].bundle_type == "dotnet":
-                    check_scripts(deb, {})
+                    hashes = {}
+                    if pkg.name == "dotnet" and effective_debian_revision(pkg, manifest) != "-1":
+                        hashes = {
+                            "conffiles": sha256_bytes(
+                                f"{dotnet_install_location(arch)}\n".encode()
+                            )
+                        }
+                    check_scripts(deb, hashes)
                 if pkg.name == "ghostty":
                     check_scripts(deb, SCRIPT_HASHES)
                     check_ghostty(pkg, arch, extracted)

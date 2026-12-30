@@ -531,6 +531,16 @@ def dotnet_channel(package_name: str, version: str) -> str:
     return channel
 
 
+_DOTNET_INSTALL_LOCATIONS = MappingProxyType({
+    "amd64": "/etc/dotnet/install_location_x64",
+    "arm64": "/etc/dotnet/install_location_arm64",
+})
+
+
+def dotnet_install_location(arch: str) -> str:
+    return _DOTNET_INSTALL_LOCATIONS[_arch(arch)]
+
+
 def depends_for(package_name: str, arch: str, version: str = "") -> str:
     """Return the declared runtime dependencies for one architecture, if any."""
     if package_name == "dotnet":
