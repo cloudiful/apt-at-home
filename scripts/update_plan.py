@@ -15,10 +15,12 @@ failure and report it as deferred.
 from __future__ import annotations
 
 import copy
-from collections.abc import Mapping
+import re
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 
 from .catalog import (
+    KNOWN_PACKAGES,
     additional_binaries_for,
     arches_for,
     archive_member,
@@ -69,6 +71,31 @@ class _CandidateBlocked(ValueError):
     def __init__(self, stage: str, detail: str) -> None:
         super().__init__(detail)
         self.stage = stage
+
+
+_PACKAGE_NAME = re.compile(r"[a-z0-9][a-z0-9+.-]{0,62}\Z")
+
+
+def selected_package_names(selected: str | Iterable[str]) -> tuple[str, ...]:
+    names = (selected,) if isinstance(selected, str) else tuple(selected)
+    if not names:
+        raise ValueError("a selected package name is required")
+    if len(set(names)) != len(names):
+        raise ValueError("a selected package name is repeated")
+    for name in names:
+        if not isinstance(name, str) or not _PACKAGE_NAME.fullmatch(name):
+            raise ValueError(f"malformed package name: {name!r}")
+        if name not in KNOWN_PACKAGES:
+            raise ValueError(f"unknown package: {name!r}")
+    expanded = set(names)
+    if "dotnet" in expanded or any(
+        name.startswith("dotnet-sdk-") for name in expanded
+    ):
+        expanded.add("dotnet")
+        expanded.update(
+            name for name in KNOWN_PACKAGES if name.startswith("dotnet-sdk-")
+        )
+    return tuple(sorted(expanded))
 
 
 def _validated_rebuilt(name: str, entry: dict[str, object], *, catalog: Manifest) -> None:
@@ -462,6 +489,7 @@ def build_plan(
     candidates: dict[str, Candidate],
     keep_blocked: bool = False,
     blocked: Mapping[str, str] | None = None,
+    selected: str | Iterable[str] | None = None,
 ) -> UpdatePlan:
     """Compare discovered stable versions with the trusted baseline.
 
@@ -474,6 +502,29 @@ def build_plan(
     catalog fallback (`baseline_release_id` is None) is never a trusted
     baseline, so it cannot justify retaining anything.
     """
+    selected_names: tuple[str, ...] | None = None
+    selected_set: set[str] = set()
+    if selected is not None:
+        selected_names = selected_package_names(selected)
+        selected_set = set(selected_names)
+        if keep_blocked:
+            raise ValueError(
+                "a selected package refresh cannot be combined with keep_blocked"
+            )
+        if blocked:
+            raise ValueError(
+                "a selected package refresh cannot carry blocked candidates"
+            )
+        if baseline_release_id is None:
+            raise ValueError(
+                "a selected package refresh requires a trusted published baseline"
+            )
+        unselected = sorted(set(candidates) - selected_set)
+        if unselected:
+            raise ValueError(
+                "candidates discovered for unselected package(s): "
+                + ", ".join(unselected)
+            )
     if not candidates:
         raise ValueError("no upstream candidates were discovered")
     data = copy.deepcopy(baseline_data)
@@ -482,6 +533,13 @@ def build_plan(
     baseline_by_name = {pkg.name: pkg for pkg in baseline.packages}
     baseline_names = set(baseline_by_name)
     validated = baseline_names | {pkg.name for pkg in catalog.packages}
+    if selected_names is not None:
+        for name in selected_names:
+            if name not in validated:
+                raise ValueError(
+                    f"selected package {name!r} has no entry in the trusted "
+                    "baseline or catalog"
+                )
     discovery_blocked = dict(blocked or {})
     raw_entries = data.get("packages")
     original_entries = (
@@ -493,7 +551,20 @@ def build_plan(
         if isinstance(raw_entries, list)
         else {}
     )
-    packages = merge_catalog(data, catalog_data)
+    catalog_for_merge = catalog_data
+    if selected_names is not None:
+        catalog_entries = catalog_data.get("packages")
+        if not isinstance(catalog_entries, list):
+            raise ValueError("manifest packages must be a list")
+        catalog_for_merge = {
+            **catalog_data,
+            "packages": [
+                copy.deepcopy(entry)
+                for entry in catalog_entries
+                if isinstance(entry, dict) and entry.get("name") in selected_set
+            ],
+        }
+    packages = merge_catalog(data, catalog_for_merge)
     # Only a release that the trust chain restored identifies a published
     # baseline. A fresh-storage catalog fallback is not one, so it can never
     # justify retaining a package.
@@ -521,6 +592,9 @@ def build_plan(
             current = str(entry.get("version"))
             versions[name] = current
             if candidate is None:
+                if selected_names is not None and name not in selected_set:
+                    restore(entry, name)
+                    continue
                 detail = discovery_blocked.get(name)
                 if deferral_allowed and name in baseline_names and detail is not None:
                     # Discard any merge_catalog date backfill: a retained package
@@ -669,8 +743,9 @@ def build_plan(
         for name, candidate in candidates.items()
         if name not in deferred_names
     }
+    date_names = selected_set if selected_names is not None else validated
     for (name, version), known in sorted(
-        known_dates_by_version(baseline, catalog, date_candidates, names=validated).items()
+        known_dates_by_version(baseline, catalog, date_candidates, names=date_names).items()
     ):
         check_known_same_version_dates(name, version, *known)
     changed, versions, deferred = plan_entries(packages)

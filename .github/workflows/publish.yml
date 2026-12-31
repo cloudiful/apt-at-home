@@ -21,6 +21,11 @@ on:
         default: "false"
         type: choice
         options: ["true", "false"]
+      package:
+        description: "Optional single reviewed package to refresh from upstream (blank: all packages). Only valid with source=upstream."
+        required: false
+        default: ""
+        type: string
       release_id:
         description: "Release id (default: UTC timestamp). Must be unique."
         required: false
@@ -38,6 +43,7 @@ permissions:
 concurrency:
   group: apt-production-release
   cancel-in-progress: false
+  queue: max
 
 jobs:
   publish:
@@ -96,6 +102,10 @@ jobs:
               true|false) rotation="$ROTATION_INPUT" ;;
               *) echo "invalid allow_key_rotation input: $ROTATION_INPUT" >&2; exit 1 ;;
             esac
+            if [ "$source" = "manifest" ] && [ -n "$PACKAGE_INPUT" ]; then
+              echo "package is only valid with source=upstream" >&2
+              exit 1
+            fi
           else
             echo "unsupported event: $event" >&2
             exit 1
@@ -116,6 +126,7 @@ jobs:
         env:
           SOURCE_INPUT: ${{ inputs.source }}
           DRY_RUN_INPUT: ${{ inputs.dry_run }}
+          PACKAGE_INPUT: ${{ inputs.package }}
           ROTATION_INPUT: ${{ inputs.allow_key_rotation }}
       - name: Import signing key into an isolated homedir
         if: env.EFFECTIVE_PUBLISH == 'true'
@@ -158,6 +169,9 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = "schedule" ]; then
             args+=(--keep-blocked)
           fi
+          if [ -n "$PACKAGE_INPUT" ]; then
+            args+=(--package "$PACKAGE_INPUT")
+          fi
           args+=(--diagnostics "$RUNNER_TEMP/update-diagnostics.json")
           if [ -n "$RELEASE_ID_INPUT" ]; then
             args+=(--release-id "$RELEASE_ID_INPUT")
@@ -165,6 +179,7 @@ jobs:
           uv run "${args[@]}"
         env:
           RELEASE_ID_INPUT: ${{ inputs.release_id }}
+          PACKAGE_INPUT: ${{ inputs.package }}
       - name: Build an unsigned manifest preview
         if: env.EFFECTIVE_SOURCE == 'manifest' && env.EFFECTIVE_PUBLISH != 'true'
         run: |
