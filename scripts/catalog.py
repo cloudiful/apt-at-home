@@ -15,13 +15,14 @@ from dataclasses import dataclass
 from types import MappingProxyType
 
 from .download import canonical_member
-from .recipes import RECIPES, Recipe
+from .recipes import RECIPES, RETIRED_RECIPES, Recipe
 
 __all__ = [
     "ARCHES",
     "KNOWN_NAMES",
     "KNOWN_PACKAGES",
     "RECIPES",
+    "REVIEWED_PACKAGES",
     "Recipe",
     "archive_suffix_for",
     "arches_for",
@@ -61,6 +62,7 @@ _ARCHIVE_SUFFIXES = (".tar.gz", ".tgz", ".zip", ".deb")
 KNOWN_PACKAGES: frozenset[str] = frozenset(RECIPES)
 
 KNOWN_NAMES: frozenset[str] = KNOWN_PACKAGES
+REVIEWED_PACKAGES = KNOWN_PACKAGES.union(RETIRED_RECIPES)
 
 # One safe POSIX path component: no separator, no dot-prefix, no control byte.
 _SAFE_COMPONENT = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._+-]*$")
@@ -115,7 +117,7 @@ _PUBLISHED_ORIGINS: Mapping[str, PublishedOrigin] = MappingProxyType({
 
 def recipe_for(package_name: str) -> Recipe:
     try:
-        return RECIPES[package_name]
+        return RETIRED_RECIPES.get(package_name) or RECIPES[package_name]
     except KeyError:
         raise ValueError(f"no reviewed recipe for {package_name!r}") from None
 
@@ -569,16 +571,17 @@ def smoke_args(package_name: str) -> tuple[str, ...]:
     return recipe_for(package_name).smoke
 
 
-def check_known_names(names: list[str]) -> None:
+def check_known_names(names: list[str], *, allow_retired: bool = False) -> None:
     """Refuse a manifest that repeats a package name or names an unreviewed one."""
     repeated = sorted({name for name in names if names.count(name) > 1})
     if repeated:
         raise ValueError(f"manifest repeats package name(s): {', '.join(repeated)}")
-    unknown = sorted(set(names) - KNOWN_NAMES)
+    known = REVIEWED_PACKAGES if allow_retired else KNOWN_NAMES
+    unknown = sorted(set(names) - known)
     if unknown:
         raise ValueError(
             f"manifest pins unreviewed package(s): {', '.join(unknown)}; "
-            f"reviewed packages are {', '.join(sorted(KNOWN_NAMES))}"
+            f"reviewed packages are {', '.join(sorted(known))}"
         )
 
 

@@ -20,10 +20,10 @@ from pathlib import Path
 from types import MappingProxyType
 
 from .archive_tree import top_root
-from .recipes import ARTCRAFT_RECIPES
+from .recipes import RETIRED_RECIPES
 from .catalog import (
-    KNOWN_PACKAGES,
     RECIPES,
+    REVIEWED_PACKAGES as KNOWN_PACKAGES,
     additional_binaries_for,
     arches_for,
     archive_member,
@@ -42,6 +42,7 @@ from .catalog import (
     license_path_for,
     npm_platform_package_for,
     official_deb_for,
+    recipe_for,
     release_asset_name,
     source_for,
     tag_for,
@@ -449,7 +450,7 @@ def _parse_manifest(
                 raise ValueError(f"duplicate package target: {pkg.name} {arch}")
             seen.add(key)
         packages.append(pkg)
-    check_known_names([pkg.name for pkg in packages])
+    check_known_names([pkg.name for pkg in packages], allow_retired=True)
     by_name = {pkg.name: pkg for pkg in packages}
     if default := by_name.get("dotnet"):
         channel = dotnet_channel(default.name, default.version)
@@ -714,10 +715,10 @@ def parse_package(raw: object, *, allow_legacy_payload: bool = False) -> Package
         if bundle_type == "dotnet":
             if binary != binary_name(name) or depends != depends_for(name, arch, version):
                 raise ValueError(f"{name} {arch} does not match the reviewed .NET recipe")
-        elif name in ARTCRAFT_RECIPES or name in (
+        elif name in RETIRED_RECIPES or name in (
             "prompt-ferry", "opencode-desktop", "ghostty", "bw-cli"
         ):
-            recipe = RECIPES[name]
+            recipe = recipe_for(name)
             if (
                 arch not in recipe.arches or depends != recipe.depends[arch] or binary != recipe.binary
                 or member != archive_member(name, version, arch)

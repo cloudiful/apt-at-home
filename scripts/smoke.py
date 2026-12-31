@@ -24,8 +24,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from .artcraft_package import check_artcraft_deb
-from .catalog import dotnet_install_location
+from .catalog import check_known_names, dotnet_install_location
 from .common import require_tool, sha256_bytes, sha256_file
 from .manifest import (
     Manifest,
@@ -35,7 +34,6 @@ from .manifest import (
     expected_debs,
     load_manifest,
 )
-from .recipes import ARTCRAFT_RECIPES
 from .deb import check_scripts
 from .ghostty_package import check_ghostty, SCRIPT_HASHES
 from .prompt_ferry_package import UNIT, UNIT_SHA256, SCRIPTS
@@ -114,12 +112,6 @@ def check_pool(manifest: Manifest, pool: Path, arches: tuple[str, ...]) -> list[
                 deb = pool / deb_filename(pkg, arch, manifest)
                 if not deb.is_file():
                     raise SmokeError(f"pool is missing {deb.name}")
-                if pkg.name in ARTCRAFT_RECIPES and pkg.name != "art-craft":
-                    if sha256_file(deb) != pkg.targets[arch].sha256:
-                        raise SmokeError(f"{deb.name}: upstream digest mismatch")
-                    check_artcraft_deb(pkg, arch, manifest, deb)
-                    findings.append(f"{deb.name}: verified official desktop package")
-                    continue
                 extracted = _extract(deb, Path(scratch) / f"{pkg.name}-{arch}")
                 if is_woodpecker(pkg.name):
                     checker = (
@@ -199,6 +191,7 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
         manifest = load_manifest(Path(args.manifest))
+        check_known_names([pkg.name for pkg in manifest.packages])
         if args.count:
             print(len(expected_debs(manifest)))
             return 0

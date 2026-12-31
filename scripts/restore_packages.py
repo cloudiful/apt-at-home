@@ -11,11 +11,11 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
+from .catalog import RECIPES, check_known_names
 from .common import sha256_bytes
 from .manifest import deb_filename, debian_version, expected_debs_for_arch
 from .metadata import ARCHES
 from .package_index import Stanza, check_arch_packages, parse_stanzas
-from .recipes import ARTCRAFT_RECIPES, RECIPES
 from .release_verify import BaselineUnavailable, TrustedRelease
 from .storage import DEB_NAME, MAX_DEB_BYTES, ObjectNotFound, Source
 
@@ -93,6 +93,7 @@ def pool_entries(release: TrustedRelease) -> list[PoolEntry]:
 
 def restore_pool(release: TrustedRelease, source: Source, output_root: Path) -> list[Path]:
     """Fetch and verify every indexed package into `output_root/pool`."""
+    check_known_names([pkg.name for pkg in release.manifest.packages])
     pool_dir = output_root / "pool"
     pool_dir.mkdir(parents=True, exist_ok=True)
     for stale in pool_dir.glob("*.deb"):
@@ -101,7 +102,7 @@ def restore_pool(release: TrustedRelease, source: Source, output_root: Path) -> 
     for entry in pool_entries(release):
         name = entry.name.partition("_")[0]
         limit = MAX_DEB_BYTES
-        if name in ARTCRAFT_RECIPES or name == "opencode-desktop" or (
+        if name == "opencode-desktop" or (
             name in RECIPES and RECIPES[name].source == "dotnet" and name != "dotnet"
         ):
             limit = RECIPES[name].max_archive_bytes

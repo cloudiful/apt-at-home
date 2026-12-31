@@ -25,6 +25,7 @@ from typing import Protocol
 
 from .catalog import (
     arches_for,
+    check_known_names,
     dotnet_channel,
     exact_tag_release_for,
     recipe_for,
@@ -515,6 +516,7 @@ def latest_release(client: HttpClient, package_name: str) -> DiscoveredRelease:
     its sha256 is computed from the verified archive bytes; a GitLab release
     supplies its selected digests in the release's checksums.txt.
     """
+    check_known_names([package_name])
     repo = repo_of(package_name)
     source = source_for(package_name)
     if source == "dotnet":

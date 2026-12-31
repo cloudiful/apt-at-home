@@ -6,6 +6,7 @@ import json
 import re
 from pathlib import Path
 
+from .catalog import check_known_names
 from .common import sha256_file, sha512_file
 from .fingerprint import check_key_matches_pin
 from .manifest import expected_debs, expected_debs_for_arch
@@ -22,6 +23,7 @@ def verify_tree(
     key_file: Path | None = None,
     expected_fingerprint: str | None = None,
     reused: dict[str, Stanza] | None = None,
+    for_publish: bool = False,
 ) -> list[str]:
     """Verify the current release tree; returns human-readable findings."""
     findings: list[str] = []
@@ -61,6 +63,8 @@ def verify_tree(
     check_binding(release_text=release_text, manifest_path=artifact)
     findings.append("Release binds a matching baseline manifest")
     _, bound = validated_document(artifact)
+    if for_publish:
+        check_known_names([pkg.name for pkg in bound.packages])
 
     sections = parse_release_hashes(release_text)
     sha256_entries = sections["SHA256"]

@@ -36,10 +36,6 @@ def sources() -> dict[str, str]:
     for name, url in urls.items():
         if not re.fullmatch(r"[a-z0-9][a-z0-9+.-]{0,62}", name):
             raise ValueError("invalid icon name")
-        if url == "artcraft":
-            repo = "craft-launcher" if name == "artcraft-launcher" else name
-            url = (f"https://raw.githubusercontent.com/storytold/{repo}/HEAD/"
-                   f"assets/app-icon/hicolor/64x64/apps/ai.storyteller.{name}.png")
         urls[name] = checked_url(url)
     return urls
 

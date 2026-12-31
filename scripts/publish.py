@@ -102,7 +102,7 @@ def publish_tree(
     # Rotation never bypasses the pin: the replacement key must match the
     # explicitly updated trusted fingerprint.
     check_key_matches_pin(key_file=key_path, expected=wanted)
-    verify_tree(output_root, expected_fingerprint=wanted, reused=reused)
+    verify_tree(output_root, expected_fingerprint=wanted, reused=reused, for_publish=True)
     plan = collect_plan(output_root, release_id)
     s3 = client or build_s3_client(endpoint)
     source = S3Source(s3, bucket)

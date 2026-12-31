@@ -128,6 +128,8 @@ def _report(plan: UpdatePlan, *, selected: tuple[str, ...] | None = None) -> Non
         print(f"selected package: {', '.join(selected)}")
     for name, version in sorted(plan.versions.items()):
         print(f"  {name} {version}")
+    if plan.removed:
+        print(f"removing from the catalog: {', '.join(plan.removed)}")
     if plan.added:
         print(f"adding to the catalog: {', '.join(plan.added)}")
     for item in plan.deferred:
