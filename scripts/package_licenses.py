@@ -41,11 +41,21 @@ def copyright_text(pkg: Package, license_body: str, *extra_license_bodies: str) 
     bodies = "\n\n".join(
         body.rstrip() for body in (license_body, *extra_license_bodies)
     )
+    source = pkg.homepage
+    if pkg.name == "bw-cli":
+        tag = f"cli-v{pkg.version}"
+        source = (
+            f"https://github.com/bitwarden/clients/archive/refs/tags/{tag}.tar.gz\n"
+            f" Build: https://github.com/bitwarden/clients/blob/{tag}/.github/workflows/build-cli.yml\n"
+            "Comment: Unofficial repack of the unmodified OSS build only.\n"
+            " Bitwarden is a registered trademark of Bitwarden, Inc.\n"
+            " This package is not endorsed by Bitwarden, Inc."
+        )
     return (
         "Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/\n"
         f"Upstream-Name: {pkg.name}\n"
         f"Upstream-Contact: {pkg.homepage}\n"
-        f"Source: {pkg.homepage}\n"
+        f"Source: {source}\n"
         "\n"
         "Files: *\n"
         f"Copyright: {pkg.copyright}\n"
