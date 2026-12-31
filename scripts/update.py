@@ -21,6 +21,7 @@ from __future__ import annotations
 import argparse
 import os
 import sys
+from collections.abc import Iterable
 from dataclasses import dataclass, replace
 from pathlib import Path
 
@@ -40,7 +41,7 @@ from .release_verify import (
 from .repo import _release_id as new_release_id
 from .storage import Source, s3_source
 from .update_build import apply_update
-from .update_plan import Deferred, UpdatePlan, build_plan
+from .update_plan import Deferred, UpdatePlan, build_plan, selected_package_names
 from .update_report import report_document, sanitize_detail, write_report
 from .upstream import Candidate, client_from_env, discover
 
@@ -84,6 +85,7 @@ def _discover(
     client,  # type: ignore[no-untyped-def]
     *,
     keep_blocked: bool = False,
+    names: Iterable[str] | None = None,
 ) -> tuple[dict[str, Candidate], dict[str, str]]:
     """Discover the latest stable release of every reviewed package.
 
@@ -95,9 +97,13 @@ def _discover(
     Only a per-package ValueError can be retained: HTTP, authentication,
     network, and storage failures are not ValueErrors and still abort the run.
     """
+    if names is not None and keep_blocked:
+        raise ValueError(
+            "a selected package refresh cannot be combined with keep_blocked"
+        )
     candidates: dict[str, Candidate] = {}
     blocked: dict[str, str] = {}
-    for name in sorted(RECIPES):
+    for name in sorted(RECIPES if names is None else names):
         try:
             default = candidates.get("dotnet")
             if default and RECIPES[name].source == "dotnet" and name == (
@@ -115,9 +121,11 @@ def _discover(
     return candidates, blocked
 
 
-def _report(plan: UpdatePlan) -> None:
+def _report(plan: UpdatePlan, *, selected: tuple[str, ...] | None = None) -> None:
     where = plan.baseline_release_id or "committed manifest (fresh storage)"
     print(f"baseline: {where}")
+    if selected is not None:
+        print(f"selected package: {', '.join(selected)}")
     for name, version in sorted(plan.versions.items()):
         print(f"  {name} {version}")
     if plan.added:
@@ -160,6 +168,17 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     parser.add_argument("--publish", action="store_true", help="build, sign, and publish the update")
+    parser.add_argument(
+        "--package",
+        default=None,
+        metavar="NAME",
+        help=(
+            "refresh only the reviewed catalog package NAME from upstream, retaining "
+            "every other published entry exactly from the trusted baseline; requires "
+            "a published baseline and cannot be combined with --keep-blocked "
+            "(dotnet selects dotnet and its dotnet-sdk-* packages)"
+        ),
+    )
     parser.add_argument(
         "--keep-blocked",
         action="store_true",
@@ -235,6 +254,17 @@ def main(argv: list[str] | None = None) -> int:
         print(f"update refused: {sanitize_detail(str(exc))}", file=sys.stderr)
         return finish(1)
 
+    selected_names: tuple[str, ...] | None = None
+    if args.package is not None:
+        try:
+            selected_names = selected_package_names(args.package)
+            if args.keep_blocked:
+                raise ValueError(
+                    "a selected package refresh cannot be combined with keep_blocked"
+                )
+        except ValueError as exc:
+            return fail(exc)
+
     try:
         fingerprint = _fingerprint()
     except SystemExit as exc:
@@ -269,16 +299,39 @@ def main(argv: list[str] | None = None) -> int:
     # discovery, catalog, or planning failure must still diagnose against it.
     outcome.baseline_release_id = baseline.release_id if baseline else None
     try:
+        catalog_data = _catalog()
+        if selected_names is not None:
+            if baseline is None:
+                raise ValueError(
+                    "a selected package refresh requires a trusted published baseline"
+                )
+            catalog_entries = catalog_data.get("packages")
+            available = {pkg.name for pkg in baseline.manifest.packages}
+            if isinstance(catalog_entries, list):
+                available.update(
+                    str(entry.get("name"))
+                    for entry in catalog_entries
+                    if isinstance(entry, dict)
+                )
+            for name in selected_names:
+                if name not in available:
+                    raise ValueError(
+                        f"selected package {name!r} has no entry in the trusted "
+                        "baseline or catalog"
+                    )
         candidates, blocked = _discover(
-            client_from_env(), keep_blocked=args.keep_blocked
+            client_from_env(),
+            keep_blocked=args.keep_blocked,
+            names=selected_names,
         )
         plan = build_plan(
             baseline_release_id=outcome.baseline_release_id,
             baseline_data=baseline_data,
-            catalog_data=_catalog(),
+            catalog_data=catalog_data,
             candidates=candidates,
             keep_blocked=args.keep_blocked,
             blocked=blocked,
+            selected=selected_names,
         )
     except (
         BaselineUnavailable,
@@ -292,8 +345,12 @@ def main(argv: list[str] | None = None) -> int:
     outcome.changed = plan.changed
     outcome.metadata_only = plan.metadata_changed
     outcome.deferred = plan.deferred
-    outcome.assessed = tuple(pkg.name for pkg in plan.manifest.packages)
-    _report(plan)
+    if selected_names is not None:
+        planned = {pkg.name for pkg in plan.manifest.packages}
+        outcome.assessed = tuple(name for name in selected_names if name in planned)
+    else:
+        outcome.assessed = tuple(pkg.name for pkg in plan.manifest.packages)
+    _report(plan, selected=selected_names)
 
     if plan.is_noop:
         print("nothing to publish")
