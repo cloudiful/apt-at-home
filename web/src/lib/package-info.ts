@@ -12,6 +12,7 @@ export const categories = ['terminal', 'development', 'automation', 'ai', 'desig
 export type Category = typeof categories[number]
 
 const tools: Record<string, [Category, LucideIcon, string?]> = {
+  'bw-cli': ['terminal', Package, 'bw bitwarden'],
   bottom: ['terminal', Activity, 'btm'], zellij: ['terminal', PanelsTopLeft],
   ghostty: ['terminal', Terminal, 'terminal emulator'],
   starship: ['terminal', Rocket], zoxide: ['terminal', FolderSearch],

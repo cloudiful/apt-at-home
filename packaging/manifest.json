@@ -322,6 +322,34 @@
       }
     },
     {
+      "name": "bw-cli",
+      "version": "2026.11.2",
+      "homepage": "https://github.com/bitwarden/clients",
+      "description": "Unofficial repack of the unmodified OSS CLI for the Bitwarden® password manager",
+      "license": "GPL-3.0-only",
+      "copyright": "Copyright (c) Bitwarden, Inc. and contributors",
+      "license_url": "https://raw.githubusercontent.com/bitwarden/clients/cli-v2026.11.2/LICENSE.txt",
+      "extra_license_urls": [
+        "https://raw.githubusercontent.com/bitwarden/clients/cli-v2026.11.2/LICENSE_GPL.txt"
+      ],
+      "targets": {
+        "amd64": {
+          "url": "https://github.com/bitwarden/clients/releases/download/cli-v2026.11.2/bw-oss-linux-2026.11.2.zip",
+          "sha256": "c03ed7f6612a39e9850b53db9154358e301679a162b06f31acd428be3fa6bd88",
+          "archive_member": "bw",
+          "binary": "bw",
+          "depends": "libc6 (>= 2.28), libgcc-s1, libstdc++6 (>= 5.2)"
+        },
+        "arm64": {
+          "url": "https://github.com/bitwarden/clients/releases/download/cli-v2026.11.2/bw-oss-linux-arm64-2026.11.2.zip",
+          "sha256": "77edb199cba34305152e1d145704d44d64e175870c67872a054ab4e041e48ebb",
+          "archive_member": "bw",
+          "binary": "bw",
+          "depends": "libc6 (>= 2.29), libgcc-s1, libstdc++6 (>= 9)"
+        }
+      }
+    },
+    {
       "name": "kandev",
       "version": "0.97.0",
       "homepage": "https://github.com/kdlbs/kandev",

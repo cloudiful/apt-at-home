@@ -152,7 +152,10 @@ def _run_probe(
         raise SmokeError(str(exc)) from exc
     if target.bundle_type:
         _check_bundle_version(pkg, arch, proc.stdout)
-    first_line = (proc.stdout.strip().splitlines() or [""])[0]
+    lines = proc.stdout.strip().splitlines() or [""]
+    if pkg.name == "bw-cli" and lines[-1] != pkg.version:
+        raise SmokeError(f"bw --version returned {lines[-1]!r}, expected {pkg.version!r}")
+    first_line = lines[-1] if pkg.name == "bw-cli" else lines[0]
     return f"{binary} [{arch}] {' '.join(probe.args[:2])} exited 0: {first_line[:120]}"
 
 
