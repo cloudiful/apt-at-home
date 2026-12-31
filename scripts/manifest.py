@@ -330,7 +330,7 @@ def _has_legacy_payload(pkg: Package) -> bool:
     """Whether every target of a package exactly matches a legacy form."""
     if pkg.name not in KNOWN_PACKAGES or not pkg.targets:
         return False
-    if set(pkg.targets) != set(arches_for(pkg.name)):
+    if set(pkg.targets) != set(arches_for(pkg.name, pkg.version)):
         return False
     for arch, target in pkg.targets.items():
         if target.official_deb:
@@ -429,7 +429,9 @@ def _parse_manifest(
                     f"{expected_revision!r} but keeps a pre-official payload; "
                     "the current revision must use its reviewed official package"
                 )
-        required = arches_for(pkg.name) if pkg.name in KNOWN_PACKAGES else tuple(sorted(pkg.targets))
+        required = (
+            arches_for(pkg.name, pkg.version) if pkg.name in KNOWN_PACKAGES else tuple(sorted(pkg.targets))
+        )
         missing = sorted(set(required) - set(pkg.targets))
         if missing and not (
             allow_historical_gap

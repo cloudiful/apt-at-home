@@ -565,7 +565,7 @@ def latest_release(client: HttpClient, package_name: str) -> DiscoveredRelease:
 
     by_name = {a.get("name"): a for a in raw_assets if isinstance(a, dict)}
     assets: dict[str, ReleaseAsset] = {}
-    for arch in arches_for(package_name):
+    for arch in arches_for(package_name, version):
         name = release_asset_name(package_name, version, arch)
         asset = by_name.get(name)
         if asset is None:
