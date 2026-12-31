@@ -68,10 +68,10 @@ def _build_subset(plan: UpdatePlan) -> tuple[Package, ...]:
     final_by = {pkg.name: pkg for pkg in plan.manifest.packages}
     subset: list[Package] = []
     for name in plan.changed:
-        arches = sorted(arch for pkg, arch in selected if pkg == name)
+        pkg = final_by[name]
+        arches = sorted(arch for arch in pkg.targets if (name, arch) in selected)
         if not arches:
             continue
-        pkg = final_by[name]
         subset.append(replace(pkg, targets={arch: pkg.targets[arch] for arch in arches}))
     return tuple(subset)
 

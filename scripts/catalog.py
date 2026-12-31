@@ -126,7 +126,7 @@ def _arch(arch: str) -> str:
     return arch
 
 
-def arches_for(package_name: str) -> tuple[str, ...]:
+def arches_for(package_name: str, version: str = "") -> tuple[str, ...]:
     """Return the reviewed architectures this package publishes for.
 
     The default is both repository architectures; a recipe narrows the set only
@@ -134,6 +134,10 @@ def arches_for(package_name: str) -> tuple[str, ...]:
     is never inferred from triples alone, because rustfs-cli uses no triple
     placeholders.
     """
+    if package_name == "forgejo-cli":
+        parts = fork_version_parts(version)
+        if parts is not None and parts >= (0, 7, 0, 7):
+            return ("amd64",)
     return recipe_for(package_name).arches
 
 

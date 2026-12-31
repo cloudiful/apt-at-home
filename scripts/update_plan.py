@@ -271,7 +271,7 @@ def overlay_package(
     version = candidate.version
     relations = {"conflicts": conflicts_for(name), "replaces": replaces_for(name)}
     updated_targets: dict[str, object] = {}
-    for arch in arches_for(name):
+    for arch in arches_for(name, version):
         published = targets.get(arch)
         if preserve_targets and isinstance(published, dict):
             updated_targets[arch] = copy.deepcopy(published)
@@ -379,7 +379,7 @@ def check_same_version_immutable(entry: dict[str, object], candidate: Candidate)
     targets = entry.get("targets")
     if not isinstance(targets, dict):
         raise ValueError(f"{candidate.name} manifest entry has no targets object")
-    reviewed = arches_for(candidate.name)
+    reviewed = arches_for(candidate.name, candidate.version)
     for arch in targets:
         if arch not in reviewed:
             raise ValueError(
@@ -672,7 +672,7 @@ def build_plan(
                     published = entry.get("targets")
                     if not isinstance(published, dict):
                         raise ValueError(f"{name} manifest entry has no targets object")
-                    if any(arch not in published for arch in arches_for(name)):
+                    if any(arch not in published for arch in arches_for(name, candidate.version)):
                         # The same upstream version gained a reviewed architecture: the
                         # published targets keep their bytes and only the new one is
                         # built, so the package is changed without rewriting history.
