@@ -88,7 +88,7 @@ function Catalog({ packages, copy, now, updateStatus }: {
         </div>
       ) },
       { accessorKey: 'category', header: labels.category,
-        filterFn: ({ original }, _, value: string) => value === 'artcraft' ? original.suite : original.category === value,
+        filterFn: ({ original }, _, value: string) => original.category === value,
         sortFn: (a, b) => categories.indexOf(a.original.category) - categories.indexOf(b.original.category),
         cell: ({ row }) => labels.categories[row.original.category] },
       { accessorKey: 'version', header: labels.versionColumn },
@@ -153,7 +153,6 @@ function Catalog({ packages, copy, now, updateStatus }: {
           const count = tools.filter(tool => tool.category === key).length
           return count > 0 && <option key={key} value={key}>{labels.categories[key]} ({count})</option>
         })}
-        {tools.some(tool => tool.suite) && <option value="artcraft">ArtCraft ({tools.filter(tool => tool.suite).length})</option>}
       </Select>
       <Select aria-label={labels.sort} value={sort} onChange={e => sortBy(e.target.value)}>
         <option value="name:asc">{labels.packageColumn} A–Z</option><option value="name:desc">{labels.packageColumn} Z–A</option>

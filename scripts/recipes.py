@@ -392,9 +392,8 @@ def _artcraft_recipe(name: str, depends: str) -> Recipe:
             {} if name in ("art-craft", "fontcraft") else {f"usr/bin/{extra}": extra}
         ),
         depends=MappingProxyType(dict.fromkeys(triples, depends)),
-        max_archive_bytes=320 * 1024 * 1024,
     )
 
 
-ARTCRAFT_RECIPES = {name: _artcraft_recipe(name, deps) for name, deps in _ARTCRAFT_DEPS.items()}
-RECIPES: dict[str, Recipe] = {**_BASE_RECIPES, **_cli_recipes(), **ARTCRAFT_RECIPES}
+RETIRED_RECIPES = {name: _artcraft_recipe(name, deps) for name, deps in _ARTCRAFT_DEPS.items()}
+RECIPES: dict[str, Recipe] = {**_BASE_RECIPES, **_cli_recipes()}

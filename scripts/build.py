@@ -8,10 +8,9 @@ from collections.abc import Iterable
 from pathlib import Path
 
 from .archive_tree import inventory_tree
-from .artcraft_package import check_artcraft_deb
-from .recipes import ARTCRAFT_RECIPES
 from .catalog import (
     archive_suffix_for,
+    check_known_names,
     max_archive_bytes_for,
     max_binary_bytes_for,
     required_paths_for,
@@ -167,6 +166,7 @@ def build_all(
     """
     pool_dir.mkdir(parents=True, exist_ok=True)
     cache_dir.mkdir(parents=True, exist_ok=True)
+    check_known_names([pkg.name for pkg in manifest.packages])
     selected = None if packages is None else set(packages)
     unknown = sorted(selected - {p.name for p in manifest.packages}) if selected else []
     if unknown:
@@ -189,14 +189,7 @@ def build_all(
                 # Nothing in the archive is executed during the host build.
                 output_deb = pool_dir / deb_filename(pkg, arch, manifest)
                 candidate = tmpdir / f"{pkg.name}-{arch}-candidate.deb"
-                if pkg.name in ARTCRAFT_RECIPES:
-                    studio = tmpdir / f"studio-{arch}" if pkg.name == "art-craft" else None
-                    check_artcraft_deb(pkg, arch, manifest, archive, studio_stage=studio)
-                    if studio is None:
-                        candidate = archive
-                    else:
-                        build_deb(studio, candidate)
-                elif pkg.name in _DEB_STAGERS:
+                if pkg.name in _DEB_STAGERS:
                     stage = tmpdir / f"{pkg.name}-{arch}"
                     _DEB_STAGERS[pkg.name](pkg, arch, manifest, archive, stage)
                     build_deb(stage, candidate)

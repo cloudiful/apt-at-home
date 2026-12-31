@@ -43,6 +43,7 @@ from .manifest import (
     parse_manifest,
     parse_package,
 )
+from .recipes import RETIRED_RECIPES
 from .upstream import Candidate
 from .upstream_assets import version_key
 
@@ -139,7 +140,16 @@ class UpdatePlan:
 
     @property
     def is_noop(self) -> bool:
-        return not self.changed and not self.metadata_changed
+        return not self.changed and not self.metadata_changed and not self.removed
+
+    @property
+    def removed(self) -> tuple[str, ...]:
+        return tuple(
+            sorted(
+                {pkg.name for pkg in self.baseline_manifest.packages}
+                - {pkg.name for pkg in self.manifest.packages}
+            )
+        )
 
     @property
     def is_bootstrap(self) -> bool:
@@ -206,7 +216,10 @@ def merge_catalog(baseline_data: dict[str, object], catalog_data: dict[str, obje
         for entry in catalog_entries
         if isinstance(entry, dict) and entry.get("name") not in present
     )
-    return merged
+    return [
+        entry for entry in merged
+        if not isinstance(entry, dict) or entry.get("name") not in RETIRED_RECIPES
+    ]
 
 
 def _payload_source(name: str, version: str, arch: str) -> dict[str, object]:
